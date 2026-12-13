@@ -25,8 +25,9 @@ namespace FluentDock {
    }
    return value;
   }
+  internal static bool DuplicateNetworkIcon(string path,string title){string key=ShellBridge.AppKey(path??"");string text=(title??"").ToLowerInvariant();return (key=="explorer"||key=="networkux"||key=="networkuxbroker")&&(text.Contains("rede")||text.Contains("internet")||text.Contains("network"));}
   public static List<Shortcut> Current(){
-   if(TrayBridge.Current().Length>0){var native=TrayBridge.Current().Select(i=>new Shortcut{Name=i.Title.Replace("\r"," ").Replace("\n"," "),Target=i.Path,IconPath=i.Path,Key=ShellBridge.AppKey(i.Path),NativeIconId=i.Id}).ToList();return native;}if((DateTime.UtcNow-refreshed).TotalSeconds<4)return cached;refreshed=DateTime.UtcNow;
+   if(TrayBridge.Current().Length>0){var native=TrayBridge.Current().Where(i=>!DuplicateNetworkIcon(i.Path,i.Title)).Select(i=>new Shortcut{Name=i.Title.Replace("\r"," ").Replace("\n"," "),Target=i.Path,IconPath=i.Path,Key=ShellBridge.AppKey(i.Path),NativeIconId=i.Id}).ToList();return native;}if((DateTime.UtcNow-refreshed).TotalSeconds<4)return cached;refreshed=DateTime.UtcNow;
    var live=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
    foreach(var process in Process.GetProcesses())using(process){try{var path=ShellBridge.ProcessPath((uint)process.Id);if(!string.IsNullOrEmpty(path))live.Add(path);}catch{}}
    var result=new List<Shortcut>();
@@ -56,7 +57,7 @@ namespace FluentDock {
   ContextMenu BuildWindowPicker(List<OpenWindow> windows){var menu=new ContextMenu{Placement=PlacementMode.Top,VerticalOffset=8};VisualTheme.Apply(menu);menu.Items.Add(new MenuItem{Header="Escolha uma janela ("+windows.Count+")",IsEnabled=false});AddWindowChoices(menu,windows);return menu;}
   void ShowWindowPicker(Button anchor,List<OpenWindow> windows){CloseWindowPreviews();if(windowPicker!=null&&windowPicker.IsOpen){windowPicker.IsOpen=false;return;}windowPicker=BuildWindowPicker(windows.Where(w=>ShellBridge.IsWindow(w.Handle)).ToList());windowPicker.PlacementTarget=anchor!=null?(UIElement)anchor:shell;windowPicker.IsOpen=true;}
   void OpenBackground(Shortcut app,Button anchor){var windows=ShellBridge.Windows().Where(w=>w.Key==app.Key).ToList();if(windows.Count>1)ShowWindowPicker(anchor,windows);else if(windows.Count==1)ShellBridge.Activate(windows[0]);else if(app.Key=="securityhealthsystray")Launch("windowsdefender:");else if(app.Key=="fluentflyout")Launch(@"shell:AppsFolder\unchihugo.FluentFlyout_69b7b6qge1ahj!App");else Launch(app.Target);}
-  ImageSource BackgroundIcon(Shortcut app){var native=TrayBridge.Find(app.NativeIconId);if(native!=null&&native.Image!=null)return native.Image;ImageSource source;if(!icons.TryGetValue(app.Target??"",out source)){source=ShellIcons.PackageIcon(app.Target)??ShellBridge.FileIcon(app.Target);if(source!=null&&!string.IsNullOrEmpty(app.Target))icons[app.Target]=source;}return source;}
+  ImageSource BackgroundIcon(Shortcut app){var brand=ShellIcons.RuntimePackageIcon(app.Target);if(brand!=null)return brand;var native=TrayBridge.Find(app.NativeIconId);if(native!=null&&native.Image!=null)return native.Image;ImageSource source;if(!icons.TryGetValue(app.Target??"",out source)){source=ShellIcons.PackageIcon(app.Target)??ShellBridge.FileIcon(app.Target);if(source!=null&&!string.IsNullOrEmpty(app.Target))icons[app.Target]=source;}return source;}
   Border BuildTrayGrid(List<Shortcut> apps,Action<Shortcut> open){
    int columns=Math.Min(4,Math.Max(1,apps.Count));
    var grid=new System.Windows.Controls.Primitives.UniformGrid{Columns=columns,Width=columns*30,Margin=new Thickness(6)};
@@ -73,6 +74,15 @@ namespace FluentDock {
    var apps=TrayItems(prefs,BackgroundApps.Current(),true);
    var panel=new Popup{PlacementTarget=anchor,Placement=PlacementMode.Top,VerticalOffset=6,AllowsTransparency=true,StaysOpen=draggingApp,Child=BuildTrayGrid(apps,app=>{CloseSystemPanel();OpenBackground(app,anchor);})};
    systemPanel=panel;trayGridOpen=true;ObservePanelClose(panel,Popup.IsOpenProperty,anchor,()=>trayGridOpen=false);panel.IsOpen=true;
+  }
+  static void CheckTrayAppearance(){
+   if(!BackgroundApps.DuplicateNetworkIcon(@"C:\Windows\explorer.exe","Rede — Acesso à Internet")||!BackgroundApps.DuplicateNetworkIcon(@"C:\Windows\explorer.exe","Network — Internet access")||BackgroundApps.DuplicateNetworkIcon(@"C:\Apps\vpnui.exe","Rede VPN")||BackgroundApps.DuplicateNetworkIcon(@"C:\Apps\LigaHub.exe","LigaHub"))throw new InvalidOperationException("Filtro da rede duplicada incorreto.");
+   var process=System.Diagnostics.Process.GetProcessesByName("LigaHub").FirstOrDefault();
+   if(process==null)throw new InvalidOperationException("LigaHub não está aberto para conferir a marca.");
+   using(process){var path=ShellBridge.ProcessPath((uint)process.Id);var image=ShellIcons.RuntimePackageIcon(path) as System.Windows.Media.Imaging.BitmapSource;if(image==null)throw new InvalidOperationException("Marca do pacote não encontrada para o runtime.");
+    var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));using(var file=System.IO.File.Create(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"tray-brand-preview.png")))encoder.Save(file);
+    System.IO.File.WriteAllText(System.IO.Path.Combine(Home,"tray-appearance-check.txt"),"Rede duplicada filtrada, VPN preservada e logo oficial do pacote resolvida para o runtime do LigaHub: "+image.PixelWidth+"x"+image.PixelHeight+".");
+   }
   }
   static void CheckTrayGrid(){PopupOutsideClick.Check();
    var dock=new Dock(true,new Preferences());try{

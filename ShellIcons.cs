@@ -31,6 +31,34 @@ namespace FluentDock {
    uint pid;GetWindowThreadProcessId(hwnd,out pid);IntPtr process=OpenProcess(0x1000,false,pid);if(process==IntPtr.Zero)return null;
    try{uint length=0;if(GetApplicationUserModelId(process,ref length,null)!=122||length==0||length>16384)return null;var text=new StringBuilder((int)length);return GetApplicationUserModelId(process,ref length,text)==0?text.ToString():null;}catch{return null;}finally{CloseHandle(process);}
   }
+  static readonly System.Collections.Generic.Dictionary<string,ImageSource> runtimeIcons=new System.Collections.Generic.Dictionary<string,ImageSource>(StringComparer.OrdinalIgnoreCase);
+  public static ImageSource RuntimePackageIcon(string executable){
+   if(string.IsNullOrEmpty(executable))return null;ImageSource image;if(runtimeIcons.TryGetValue(executable,out image))return image;
+   image=null;
+   try{
+    string prefix=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Packages")+Path.DirectorySeparatorChar;
+    if(executable.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)){
+     string family=executable.Substring(prefix.Length).Split(Path.DirectorySeparatorChar)[0];
+     using(var repository=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages")){
+      if(repository!=null)foreach(string package in repository.GetSubKeyNames()){
+       var parts=package.Split('_');if(parts.Length<5||parts[0]+"_"+parts[parts.Length-1]!=family)continue;
+       using(var registration=repository.OpenSubKey(package)){
+        string root=registration.GetValue("PackageRootFolder","") as string;if(string.IsNullOrEmpty(root))continue;
+        string manifest=Path.Combine(root,"AppxManifest.xml");if(!File.Exists(manifest))continue;
+        var xml=new System.Xml.XmlDocument{XmlResolver=null};xml.Load(manifest);
+        foreach(System.Xml.XmlNode app in xml.SelectNodes("//*[local-name()='Application']")){
+         var attr=app.Attributes["Executable"];if(attr==null||!string.Equals(Path.GetFileName(attr.Value),Path.GetFileName(executable),StringComparison.OrdinalIgnoreCase))continue;
+         string installed=Path.GetFullPath(Path.Combine(root,attr.Value));if(!installed.StartsWith(root+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))continue;
+         image=PackageIcon(installed);if(image!=null)break;
+        }
+       }
+       if(image!=null)break;
+      }
+     }
+    }
+   }catch{}
+   runtimeIcons[executable]=image;return image;
+  }
   public static ImageSource PackageIcon(string executable){
    try{
     var directory=Directory.GetParent(executable);
