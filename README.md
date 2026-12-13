@@ -39,6 +39,7 @@ Mantenha `FluentDock.exe.config` junto do executável: ele configura o desenho n
 ## Usar
 
 - Passe o mouse em um aplicativo aberto para ver suas janelas; clique na imagem para escolher uma.
+- Arraste um arquivo sobre um aplicativo aberto e aguarde cerca de 0,65 s para trazer a janela à frente. Se houver várias janelas, mantenha o arquivo sobre a prévia desejada; depois leve-o até a janela para soltar.
 - Clicar no aplicativo em primeiro plano minimiza a janela.
 - Use o botão direito para fixar, desafixar ou mover aplicativos. Os fixados também podem ser arrastados.
 - Escolha as telas em **Configurações → Monitores**.
@@ -68,9 +69,10 @@ Depois de compilar:
 .\FluentDock.exe --branding-check
 .\FluentDock.exe --thumbnail-check
 .\FluentDock.exe --window-close-check
+.\FluentDock.exe --drag-hover-check
 ```
 
-As duas últimas verificações usam um destino oculto para miniaturas e janelas de teste próprias. Não fecham janelas do usuário. Elas não substituem a conferência visual em diferentes telas, jogos e versões do Windows.
+As verificações de miniaturas e fechamento usam um destino oculto e janelas de teste próprias. A de arraste confere a espera, o cancelamento, a troca de destino e a separação entre arquivos e ícones fixados. Nenhuma delas fecha janelas do usuário ou move arquivos. Elas não substituem a conferência visual em diferentes telas, jogos e versões do Windows.
 
 ## Código
 
@@ -80,7 +82,7 @@ As duas últimas verificações usam um destino oculto para miniaturas e janelas
 | `MultiMonitor.cs`, `WindowTracker.cs` | Monitores e atualização compartilhada das janelas |
 | `WindowPreviews.cs` | Prévias DWM e ações das janelas |
 | `SettingsDashboard.cs` | Configurações |
-| `PinnedApps.cs` | Fixação e ordenação |
+| `PinnedApps.cs`, `DragHover.cs` | Fixação, ordenação e ativação de janelas durante arrastes |
 | `AudioMixer.cs`, `MediaBridge.cs` | Áudio e reprodução |
 | `NetworkPanel.cs`, `SystemPanels.cs` | Painéis de rede e volume |
 | `TrayBridge.cs`, `ShellBridge.cs` | Integração com o Windows e restauração |
@@ -91,7 +93,7 @@ Preferências e diagnósticos locais ficam em `%LOCALAPPDATA%\FluentDock`. Esses
 
 ## Estado do projeto
 
-A integração da bandeja é experimental. A compatibilidade com outras configurações de Windows, programas e jogos continua em teste. Durante operações de arquivos, as prévias não devem abrir por hover; janelas temporárias de arraste e transferência são filtradas da barra.
+A integração da bandeja é experimental. A compatibilidade com outras configurações de Windows, programas e jogos continua em teste. Durante operações de arquivos, a ativação exige uma pausa sobre o ícone ou a prévia; passar rapidamente não abre a janela. A barra apenas traz o destino à frente: o aplicativo de destino recebe o arquivo quando ele é solto em sua janela. Janelas temporárias de arraste e transferência são filtradas da barra.
 
 O FluentDock é independente do FluentFlyout, da Microsoft e da Apple. O FluentFlyout é opcional e mantém suas próprias configurações.
 
