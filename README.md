@@ -12,7 +12,7 @@ O projeto começou com a ideia de criar uma barra personalizável para usar em d
 - Ampliar ícones ao passar o mouse, com vidro nas cores dos aplicativos.
 - Exibir a barra em um monitor ou em todos.
 - Ver prévias ao vivo e abrir duas janelas lado a lado.
-- Fechar, minimizar e maximizar/restaurar pelas prévias, com botões vermelho, amarelo e azul.
+- Fechar, minimizar e maximizar/restaurar pelas prévias, com botões vermelho (fechar), azul (minimizar) e amarelo (maximizar/restaurar), nessa ordem.
 - Controlar música, volume geral e volume de cada aplicativo.
 - Consultar a rede e conectar a perfis Wi-Fi já salvos quando o serviço está disponível.
 - Usar os menus dos ícones de notificação dos aplicativos.
