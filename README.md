@@ -15,7 +15,7 @@ O projeto começou com a ideia de criar uma barra personalizável para usar em d
 - Fechar, minimizar e maximizar/restaurar pelas prévias, com botões vermelho (fechar), amarelo (maximizar/restaurar) e azul (minimizar ou maximizar quando já minimizada), nessa ordem. As bolinhas não exibem símbolos; o hover muda a cor suavemente.
 - Controlar música, volume geral e volume de cada aplicativo.
 - Consultar a rede e conectar a perfis Wi-Fi já salvos quando o serviço está disponível.
-- Usar os menus dos ícones de notificação dos aplicativos.
+- Abrir os aplicativos em segundo plano em uma grade de ícones, com nomes no hover e menus no botão direito. O painel fecha ao clicar fora.
 - Configurar avisos de Caps Lock, Num Lock e Scroll Lock.
 - Acessar relógio, data, lixeira e configurações.
 
@@ -70,6 +70,7 @@ Depois de compilar:
 .\FluentDock.exe --thumbnail-check
 .\FluentDock.exe --window-close-check
 .\FluentDock.exe --drag-hover-check
+.\FluentDock.exe --tray-grid-check
 ```
 
 As verificações de miniaturas e fechamento usam um destino oculto e janelas de teste próprias. A de arraste confere a espera, o cancelamento, a troca de destino e a separação entre arquivos e ícones fixados. Nenhuma delas fecha janelas do usuário ou move arquivos. Elas não substituem a conferência visual em diferentes telas, jogos e versões do Windows.

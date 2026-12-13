@@ -42,9 +42,9 @@ namespace FluentDock {
  }
  public partial class Dock {
   ContextMenu windowPicker,dockMenu;
-  void NativeContext(Shortcut app){CloseWindowPreviews();if(dockMenu!=null)dockMenu.IsOpen=false;Dispatcher.BeginInvoke(new Action(()=>{if(!TrayBridge.OpenContext(app.NativeIconId))MessageBox.Show("Este ícone ainda não forneceu um menu de notificação. Aguarde o aplicativo registrar o ícone novamente.","FluentDock");}));}
+  void NativeContext(Shortcut app){CloseSystemPanel();CloseWindowPreviews();if(dockMenu!=null)dockMenu.IsOpen=false;Dispatcher.BeginInvoke(new Action(()=>{if(!TrayBridge.OpenContext(app.NativeIconId))MessageBox.Show("Este ícone ainda não forneceu um menu de notificação. Aguarde o aplicativo registrar o ícone novamente.","FluentDock");}));}
   void AttachNativeContext(UIElement target,Shortcut app){target.PreviewMouseRightButtonUp+=(s,e)=>{e.Handled=true;NativeContext(app);};}
-  void OpenDockMenu(ContextMenu menu){CloseWindowPreviews();var anchor=menu.PlacementTarget as FrameworkElement;if(ConsumePanelDismiss(anchor))return;CloseSystemPanel();if(dockMenu!=null&&dockMenu.IsOpen){bool same=dockMenu.PlacementTarget==menu.PlacementTarget;dockMenu.Tag=true;dockMenu.IsOpen=false;if(same)return;}dockMenu=menu;ObservePanelClose(menu,ContextMenu.IsOpenProperty,anchor,null);dockMenu.IsOpen=true;}
+  void OpenDockMenu(ContextMenu menu){menu.StaysOpen=false;CloseWindowPreviews();var anchor=menu.PlacementTarget as FrameworkElement;if(ConsumePanelDismiss(anchor))return;CloseSystemPanel();if(dockMenu!=null&&dockMenu.IsOpen){bool same=dockMenu.PlacementTarget==menu.PlacementTarget;dockMenu.Tag=true;dockMenu.IsOpen=false;if(same)return;}dockMenu=menu;ObservePanelClose(menu,ContextMenu.IsOpenProperty,anchor,null);dockMenu.IsOpen=true;}
   string backgroundSignature="";
   string MonitorLabel(IntPtr hwnd){var bounds=ShellBridge.MonitorBounds(hwnd);var screens=System.Windows.Forms.Screen.AllScreens.OrderByDescending(s=>s.Primary).ThenBy(s=>s.Bounds.Left).ToArray();int index=Array.FindIndex(screens,s=>s.Bounds.Left==bounds.Left&&s.Bounds.Top==bounds.Top);return index<0?"Monitor":"Monitor "+(index+1);}
   void AddWindowChoices(ContextMenu menu,List<OpenWindow> windows){
@@ -56,11 +56,41 @@ namespace FluentDock {
   ContextMenu BuildWindowPicker(List<OpenWindow> windows){var menu=new ContextMenu{Placement=PlacementMode.Top,VerticalOffset=8};VisualTheme.Apply(menu);menu.Items.Add(new MenuItem{Header="Escolha uma janela ("+windows.Count+")",IsEnabled=false});AddWindowChoices(menu,windows);return menu;}
   void ShowWindowPicker(Button anchor,List<OpenWindow> windows){CloseWindowPreviews();if(windowPicker!=null&&windowPicker.IsOpen){windowPicker.IsOpen=false;return;}windowPicker=BuildWindowPicker(windows.Where(w=>ShellBridge.IsWindow(w.Handle)).ToList());windowPicker.PlacementTarget=anchor!=null?(UIElement)anchor:shell;windowPicker.IsOpen=true;}
   void OpenBackground(Shortcut app,Button anchor){var windows=ShellBridge.Windows().Where(w=>w.Key==app.Key).ToList();if(windows.Count>1)ShowWindowPicker(anchor,windows);else if(windows.Count==1)ShellBridge.Activate(windows[0]);else if(app.Key=="securityhealthsystray")Launch("windowsdefender:");else if(app.Key=="fluentflyout")Launch(@"shell:AppsFolder\unchihugo.FluentFlyout_69b7b6qge1ahj!App");else Launch(app.Target);}
+  ImageSource BackgroundIcon(Shortcut app){var native=TrayBridge.Find(app.NativeIconId);if(native!=null&&native.Image!=null)return native.Image;ImageSource source;if(!icons.TryGetValue(app.Target??"",out source)){source=ShellIcons.PackageIcon(app.Target)??ShellBridge.FileIcon(app.Target);if(source!=null&&!string.IsNullOrEmpty(app.Target))icons[app.Target]=source;}return source;}
+  Border BuildTrayGrid(List<Shortcut> apps,Action<Shortcut> open){
+   int columns=Math.Min(5,Math.Max(1,apps.Count));
+   var grid=new System.Windows.Controls.Primitives.UniformGrid{Columns=columns,Width=columns*44,Margin=new Thickness(9)};
+   foreach(var app in apps){var selected=app;var source=BackgroundIcon(app);var image=source!=null?(object)new Image{Source=source,Width=22,Height=22,Stretch=Stretch.Uniform,SnapsToDevicePixels=true}:Glyph("\uE8A5",20);
+    var button=MakeButton(image,app.Name,()=>open(selected));button.Width=40;button.Height=40;button.Margin=new Thickness(2);button.Padding=new Thickness(0);System.Windows.Automation.AutomationProperties.SetName(button,app.Name);RenderOptions.SetBitmapScalingMode(button,BitmapScalingMode.HighQuality);AttachNativeContext(button,selected);grid.Children.Add(button);
+   }
+   var border=new Border{CornerRadius=new CornerRadius(12),Background=new SolidColorBrush(Color.FromArgb(250,29,37,49)),BorderBrush=new SolidColorBrush(Color.FromArgb(65,165,184,208)),BorderThickness=new Thickness(1),Child=new ScrollViewer{Content=grid,MaxHeight=280,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled}};
+   VisualTheme.Apply(border);return border;
+  }
+  void ToggleTrayGrid(Button anchor){
+   CloseWindowPreviews();if(ConsumePanelDismiss(anchor))return;
+   if(systemPanel!=null&&systemPanel.IsOpen&&systemPanel.PlacementTarget==anchor){CloseSystemPanel();return;}
+   CloseSystemPanel();if(dockMenu!=null)dockMenu.IsOpen=false;if(windowPicker!=null)windowPicker.IsOpen=false;
+   var apps=BackgroundApps.Current();if(apps.Count==0)return;
+   var panel=new Popup{PlacementTarget=anchor,Placement=PlacementMode.Top,VerticalOffset=10,AllowsTransparency=true,StaysOpen=false,Child=BuildTrayGrid(apps,app=>{CloseSystemPanel();OpenBackground(app,anchor);})};
+   systemPanel=panel;ObservePanelClose(panel,Popup.IsOpenProperty,anchor,null);panel.IsOpen=true;
+  }
+  static void CheckTrayGrid(){PopupOutsideClick.Check();
+   var dock=new Dock(true,new Preferences());try{
+    var samples=Enumerable.Range(0,9).Select(i=>new Shortcut{Name="Aplicativo "+i,Target=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe")}).ToList();
+    int opened=0;var border=dock.BuildTrayGrid(samples,app=>opened++);var scroll=(ScrollViewer)border.Child;var grid=(System.Windows.Controls.Primitives.UniformGrid)scroll.Content;
+    border.Measure(new Size(500,500));border.Arrange(new Rect(0,0,border.DesiredSize.Width,border.DesiredSize.Height));border.UpdateLayout();
+    if(grid.Columns!=5||grid.Children.Count!=9||border.ActualWidth>260)throw new InvalidOperationException("Grade de ícones com tamanho incorreto.");
+    foreach(Button button in grid.Children){var image=button.Content as Image;if(image==null||image.Source==null||button.ToolTip==null)throw new InvalidOperationException("Ícone ou nome acessível ausente na grade.");}
+    ((Button)grid.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));if(opened!=1)throw new InvalidOperationException("Clique no ícone não selecionou o aplicativo.");
+    if(!PopupOutsideClick.Contains(-1920,100,-1700,300,-1800,200)||PopupOutsideClick.Contains(-1920,100,-1700,300,-1700,200)||PopupOutsideClick.Contains(1920,100,2200,300,1900,200))throw new InvalidOperationException("Limites do painel incorretos entre monitores.");
+    System.IO.File.WriteAllText(System.IO.Path.Combine(Home,"tray-grid-check.txt"),"Grade com 9 ícones, 5 colunas, imagens, nomes no hover, ação de clique, limites entre monitores, registro/remoção do observador e fechamento único por coordenada externa verificados.");
+   }finally{dock.Close();}
+  }
   void AddOwnSystemArea(){
    var apps=BackgroundApps.Current();
    var separator=new Border{Width=1,Height=22,Margin=new Thickness(6,0,6,0),Background=new SolidColorBrush(Color.FromArgb(45,160,160,160))};row.Children.Add(separator);
    foreach(var app in apps.Take(prefs.TrayIconsEnabled?4:0)){var selected=app;ImageSource source;var nativeIcon=TrayBridge.Find(app.NativeIconId);if(nativeIcon!=null&&nativeIcon.Image!=null)source=nativeIcon.Image;else if(!icons.TryGetValue(app.Target,out source)){source=ShellIcons.PackageIcon(app.Target)??ShellBridge.FileIcon(app.Target);if(source!=null)icons[app.Target]=source;}Button button=null;button=MakeButton(source!=null?(object)new Image{Source=source,Width=18,Height=18,Stretch=Stretch.Uniform}:Glyph("\uE8A5",16),app.Name+" · Abrir aplicativo",()=>OpenBackground(selected,button));button.Width=27;button.Height=32;AttachNativeContext(button,selected);row.Children.Add(button);}
-   if(prefs.TrayIconsEnabled&&apps.Count>4){Button extra=null;extra=MakeButton(Glyph("\uE70E",13),"Mais aplicativos em segundo plano",()=>{var menu=new ContextMenu{Placement=PlacementMode.Top,PlacementTarget=extra,VerticalOffset=8};VisualTheme.Apply(menu);foreach(var app in BackgroundApps.Current()){var selected=app;var entry=new MenuItem{Header=new TextBlock{Text=app.Name,MaxWidth=320,TextTrimming=TextTrimming.CharacterEllipsis},ToolTip=DarkTip(app.Name)};entry.Click+=(s,e)=>OpenBackground(selected,null);AttachNativeContext(entry,selected);menu.Items.Add(entry);}OpenDockMenu(menu);});extra.Width=25;row.Children.Add(extra);}
+   if(prefs.TrayIconsEnabled&&apps.Count>4){Button extra=null;extra=MakeButton(Glyph("\uE70E",13),"Mais aplicativos em segundo plano",()=>ToggleTrayGrid(extra));extra.Width=25;row.Children.Add(extra);}
    bool connected=System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable();Button network=null;network=MakeButton(Glyph(connected?"\uE839":"\uEB55",16),connected?"Rede conectada · Configurações":"Sem conexão · Configurações",()=>ShowNetworkPanel(network));network.Width=28;row.Children.Add(network);
    Button sound=null;sound=MakeButton(Glyph("\uE767",17),"Mixer de volume",()=>ShowVolumePanel(sound));sound.Width=28;row.Children.Add(sound);
    var power=System.Windows.Forms.SystemInformation.PowerStatus;if(power.BatteryChargeStatus!=System.Windows.Forms.BatteryChargeStatus.NoSystemBattery&&power.BatteryLifePercent>=0){var battery=MakeButton(Glyph("\uE83F",17),"Bateria "+(int)(power.BatteryLifePercent*100)+"%",()=>Launch("ms-settings:batterysaver"));battery.Width=28;row.Children.Add(battery);}
