@@ -16,7 +16,7 @@ namespace FluentDock {
   }
   internal static bool IsExternal(IDataObject data){
    if(data==null)return false;
-   try{return !data.GetDataPresent("FluentDock.PinnedApplication",false);}catch{return false;}
+   try{return !data.GetDataPresent("FluentDock.PinnedApplication",false)&&!data.GetDataPresent("FluentDock.TrayIcon",false);}catch{return false;}
   }
   internal void Over(){if(inside)return;inside=true;activated=false;timer.Start();}
   internal void Leave(){inside=false;activated=false;timer.Stop();}

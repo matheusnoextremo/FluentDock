@@ -42,6 +42,7 @@ Mantenha `FluentDock.exe.config` junto do executável: ele configura o desenho n
 - Arraste um arquivo sobre um aplicativo aberto e aguarde cerca de 0,65 s para trazer a janela à frente. Se houver várias janelas, mantenha o arquivo sobre a prévia desejada; depois leve-o até a janela para soltar.
 - Clicar no aplicativo em primeiro plano minimiza a janela.
 - Use o botão direito para fixar, desafixar ou mover aplicativos. Os fixados também podem ser arrastados.
+- Arraste os ícones de segundo plano para os lados para ordenar. Leve um ícone para a setinha/painel para escondê-lo; arraste do painel para os ícones pequenos da barra para deixá-lo visível. A organização fica salva e é compartilhada entre os monitores.
 - Escolha as telas em **Configurações → Monitores**.
 - Pause em **Configurações → Sistema → Usar a barra do Windows**.
 - Executar o programa novamente abre as configurações e reativa a barra se ela estiver pausada.
@@ -71,6 +72,7 @@ Depois de compilar:
 .\FluentDock.exe --window-close-check
 .\FluentDock.exe --drag-hover-check
 .\FluentDock.exe --tray-grid-check
+.\FluentDock.exe --tray-layout-check
 ```
 
 As verificações de miniaturas e fechamento usam um destino oculto e janelas de teste próprias. A de arraste confere a espera, o cancelamento, a troca de destino e a separação entre arquivos e ícones fixados. Nenhuma delas fecha janelas do usuário ou move arquivos. Elas não substituem a conferência visual em diferentes telas, jogos e versões do Windows.
@@ -83,7 +85,7 @@ As verificações de miniaturas e fechamento usam um destino oculto e janelas de
 | `MultiMonitor.cs`, `WindowTracker.cs` | Monitores e atualização compartilhada das janelas |
 | `WindowPreviews.cs` | Prévias DWM e ações das janelas |
 | `SettingsDashboard.cs` | Configurações |
-| `PinnedApps.cs`, `DragHover.cs` | Fixação, ordenação e ativação de janelas durante arrastes |
+| `PinnedApps.cs`, `DragHover.cs`, `TrayLayout.cs` | Fixação, ordenação, ícones ocultos e ativação de janelas durante arrastes |
 | `AudioMixer.cs`, `MediaBridge.cs` | Áudio e reprodução |
 | `NetworkPanel.cs`, `SystemPanels.cs` | Painéis de rede e volume |
 | `TrayBridge.cs`, `ShellBridge.cs` | Integração com o Windows e restauração |
