@@ -1,0 +1,100 @@
+# FluentDock
+
+Uma barra compacta para Windows 11, com aplicativos fixados, prévias das janelas e controles de música, rede e volume.
+
+O projeto começou com a ideia de criar uma barra personalizável para usar em dois monitores. Este repositório reúne o código e a evolução da interface. O aplicativo ainda está em desenvolvimento e não foi publicado na Microsoft Store.
+
+![Configurações do FluentDock](docs/images/settings.png)
+
+## Recursos
+
+- Fixar e ordenar aplicativos por arraste ou pelo menu.
+- Ampliar ícones ao passar o mouse, com vidro nas cores dos aplicativos.
+- Exibir a barra em um monitor ou em todos.
+- Ver prévias ao vivo e abrir duas janelas lado a lado.
+- Fechar, minimizar e maximizar/restaurar pelas prévias, com botões vermelho, amarelo e azul.
+- Controlar música, volume geral e volume de cada aplicativo.
+- Consultar a rede e conectar a perfis Wi-Fi já salvos quando o serviço está disponível.
+- Usar os menus dos ícones de notificação dos aplicativos.
+- Configurar avisos de Caps Lock, Num Lock e Scroll Lock.
+- Acessar relógio, data, lixeira e configurações.
+
+![Controles das prévias](docs/images/window-previews.png)
+
+A imagem das prévias usa conteúdo ilustrativo. Não contém capturas de janelas pessoais.
+
+## Compilar
+
+Requisitos: Windows 11 x64, .NET Framework 4.8 e PowerShell. O script usa o compilador C# e os metadados WinRT instalados no Windows.
+
+```powershell
+git clone https://github.com/matheusnoextremo/FluentDock.git
+cd FluentDock
+.\build.ps1
+.\FluentDock.exe
+```
+
+Mantenha `FluentDock.exe.config` junto do executável: ele configura o desenho na escala de cada monitor. Os ícones estão incorporados no executável. O programa não configura inicialização automática com o Windows.
+
+## Usar
+
+- Passe o mouse em um aplicativo aberto para ver suas janelas; clique na imagem para escolher uma.
+- Clicar no aplicativo em primeiro plano minimiza a janela.
+- Use o botão direito para fixar, desafixar ou mover aplicativos. Os fixados também podem ser arrastados.
+- Escolha as telas em **Configurações → Monitores**.
+- Pause em **Configurações → Sistema → Usar a barra do Windows**.
+- Executar o programa novamente abre as configurações e reativa a barra se ela estiver pausada.
+
+Os botões de fechar pedem o encerramento normal da janela. O aplicativo pode mostrar sua confirmação para salvar arquivos.
+
+## Restaurar o Windows
+
+O FluentDock oculta a barra original enquanto está ativo e a restaura ao sair. Um processo auxiliar cuida da restauração se o processo principal terminar inesperadamente.
+
+Também é possível executar:
+
+```powershell
+.\FluentDock.exe --restore
+```
+
+Ou usar `Restaurar barra do Windows.cmd` junto do executável.
+
+## Verificar
+
+Depois de compilar:
+
+```powershell
+.\FluentDock.exe --self-test
+.\FluentDock.exe --branding-check
+.\FluentDock.exe --thumbnail-check
+.\FluentDock.exe --window-close-check
+```
+
+As duas últimas verificações usam um destino oculto para miniaturas e janelas de teste próprias. Não fecham janelas do usuário. Elas não substituem a conferência visual em diferentes telas, jogos e versões do Windows.
+
+## Código
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `Dock.cs`, `DockEffects.cs` | Barra e efeitos dos ícones |
+| `MultiMonitor.cs`, `WindowTracker.cs` | Monitores e atualização compartilhada das janelas |
+| `WindowPreviews.cs` | Prévias DWM e ações das janelas |
+| `SettingsDashboard.cs` | Configurações |
+| `PinnedApps.cs` | Fixação e ordenação |
+| `AudioMixer.cs`, `MediaBridge.cs` | Áudio e reprodução |
+| `NetworkPanel.cs`, `SystemPanels.cs` | Painéis de rede e volume |
+| `TrayBridge.cs`, `ShellBridge.cs` | Integração com o Windows e restauração |
+| `LockKeyFeedback.cs` | Avisos das teclas de bloqueio |
+| `Branding.cs`, `assets/` | Identidade visual |
+
+Preferências e diagnósticos locais ficam em `%LOCALAPPDATA%\FluentDock`. Esses arquivos, backups, executáveis e capturas pessoais não fazem parte do repositório. O observador das teclas de bloqueio não grava texto digitado.
+
+## Estado do projeto
+
+A integração da bandeja é experimental. A compatibilidade com outras configurações de Windows, programas e jogos continua em teste. Durante operações de arquivos, as prévias não devem abrir por hover; janelas temporárias de arraste e transferência são filtradas da barra.
+
+O FluentDock é independente do FluentFlyout, da Microsoft e da Apple. O FluentFlyout é opcional e mantém suas próprias configurações.
+
+## Referências e licença
+
+Veja [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) para as referências de interoperabilidade. A licença do código original do FluentDock ainda será definida.

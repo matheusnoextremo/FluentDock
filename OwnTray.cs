@@ -1,0 +1,70 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using Microsoft.Win32;
+
+namespace FluentDock {
+ // This is our own launcher area. It does not host, crop, or automate Explorer's tray.
+ public static class BackgroundApps {
+  static DateTime refreshed=DateTime.MinValue;
+  static List<Shortcut> cached=new List<Shortcut>();
+  [DllImport("shell32.dll")]static extern int SHGetKnownFolderPath(ref Guid id,uint flags,IntPtr token,out IntPtr path);
+  static string ExpandPath(string value){
+   if(string.IsNullOrEmpty(value))return "";value=Environment.ExpandEnvironmentVariables(value);
+   int end=value.IndexOf('}');Guid id;
+   if(value.StartsWith("{")&&end>0&&Guid.TryParse(value.Substring(0,end+1),out id)){
+    IntPtr path;int result=SHGetKnownFolderPath(ref id,0,IntPtr.Zero,out path);
+    if(result==0&&path!=IntPtr.Zero)try{return Path.Combine(Marshal.PtrToStringUni(path),value.Substring(end+1).TrimStart('\\'));}finally{Marshal.FreeCoTaskMem(path);}
+   }
+   return value;
+  }
+  public static List<Shortcut> Current(){
+   if(TrayBridge.Current().Length>0){var native=TrayBridge.Current().Select(i=>new Shortcut{Name=i.Title.Replace("\r"," ").Replace("\n"," "),Target=i.Path,IconPath=i.Path,Key=ShellBridge.AppKey(i.Path),NativeIconId=i.Id}).ToList();return native;}if((DateTime.UtcNow-refreshed).TotalSeconds<4)return cached;refreshed=DateTime.UtcNow;
+   var live=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+   foreach(var process in Process.GetProcesses())using(process){try{var path=ShellBridge.ProcessPath((uint)process.Id);if(!string.IsNullOrEmpty(path))live.Add(path);}catch{}}
+   var result=new List<Shortcut>();
+   try{using(var root=Registry.CurrentUser.OpenSubKey(@"Control Panel\NotifyIconSettings")){
+    if(root!=null)foreach(string name in root.GetSubKeyNames())using(var entry=root.OpenSubKey(name)){
+     string path=ExpandPath(entry.GetValue("ExecutablePath","") as string),key=ShellBridge.AppKey(path);
+     if(!live.Contains(path)||!File.Exists(path)||key=="fluentdock"||key=="explorer"||key=="monotificationux"||key=="nvdisplay.container"||result.Any(a=>a.Key==key))continue;
+     result.Add(new Shortcut{Name=ShellBridge.ExecutableName(path),Target=path,IconPath=path,Key=key});
+    }
+   }}catch{}
+   cached=result.OrderBy(a=>a.Name,StringComparer.CurrentCultureIgnoreCase).ToList();return cached;
+  }
+ }
+ public partial class Dock {
+  ContextMenu windowPicker,dockMenu;
+  void NativeContext(Shortcut app){CloseWindowPreviews();if(dockMenu!=null)dockMenu.IsOpen=false;Dispatcher.BeginInvoke(new Action(()=>{if(!TrayBridge.OpenContext(app.NativeIconId))MessageBox.Show("Este ícone ainda não forneceu um menu de notificação. Aguarde o aplicativo registrar o ícone novamente.","FluentDock");}));}
+  void AttachNativeContext(UIElement target,Shortcut app){target.PreviewMouseRightButtonUp+=(s,e)=>{e.Handled=true;NativeContext(app);};}
+  void OpenDockMenu(ContextMenu menu){CloseWindowPreviews();var anchor=menu.PlacementTarget as FrameworkElement;if(ConsumePanelDismiss(anchor))return;CloseSystemPanel();if(dockMenu!=null&&dockMenu.IsOpen){bool same=dockMenu.PlacementTarget==menu.PlacementTarget;dockMenu.Tag=true;dockMenu.IsOpen=false;if(same)return;}dockMenu=menu;ObservePanelClose(menu,ContextMenu.IsOpenProperty,anchor,null);dockMenu.IsOpen=true;}
+  string backgroundSignature="";
+  string MonitorLabel(IntPtr hwnd){var bounds=ShellBridge.MonitorBounds(hwnd);var screens=System.Windows.Forms.Screen.AllScreens.OrderByDescending(s=>s.Primary).ThenBy(s=>s.Bounds.Left).ToArray();int index=Array.FindIndex(screens,s=>s.Bounds.Left==bounds.Left&&s.Bounds.Top==bounds.Top);return index<0?"Monitor":"Monitor "+(index+1);}
+  void AddWindowChoices(ContextMenu menu,List<OpenWindow> windows){
+   foreach(var window in windows){var selected=window;var item=new MenuItem{Header=selected.Title+"  ·  "+MonitorLabel(selected.Handle),MaxWidth=520,ToolTip=DarkTip(selected.Title)};
+    var source=ShellBridge.WindowIcon(selected)??ShellBridge.FileIcon(selected.Path);if(source!=null)item.Icon=new Image{Source=source,Width=20,Height=20,Stretch=Stretch.Uniform};
+    item.Click+=(s,e)=>ShellBridge.Activate(selected);menu.Items.Add(item);
+   }
+  }
+  ContextMenu BuildWindowPicker(List<OpenWindow> windows){var menu=new ContextMenu{Placement=PlacementMode.Top,VerticalOffset=8};VisualTheme.Apply(menu);menu.Items.Add(new MenuItem{Header="Escolha uma janela ("+windows.Count+")",IsEnabled=false});AddWindowChoices(menu,windows);return menu;}
+  void ShowWindowPicker(Button anchor,List<OpenWindow> windows){CloseWindowPreviews();if(windowPicker!=null&&windowPicker.IsOpen){windowPicker.IsOpen=false;return;}windowPicker=BuildWindowPicker(windows.Where(w=>ShellBridge.IsWindow(w.Handle)).ToList());windowPicker.PlacementTarget=anchor!=null?(UIElement)anchor:shell;windowPicker.IsOpen=true;}
+  void OpenBackground(Shortcut app,Button anchor){var windows=ShellBridge.Windows().Where(w=>w.Key==app.Key).ToList();if(windows.Count>1)ShowWindowPicker(anchor,windows);else if(windows.Count==1)ShellBridge.Activate(windows[0]);else if(app.Key=="securityhealthsystray")Launch("windowsdefender:");else if(app.Key=="fluentflyout")Launch(@"shell:AppsFolder\unchihugo.FluentFlyout_69b7b6qge1ahj!App");else Launch(app.Target);}
+  void AddOwnSystemArea(){
+   var apps=BackgroundApps.Current();
+   var separator=new Border{Width=1,Height=22,Margin=new Thickness(6,0,6,0),Background=new SolidColorBrush(Color.FromArgb(45,160,160,160))};row.Children.Add(separator);
+   foreach(var app in apps.Take(prefs.TrayIconsEnabled?4:0)){var selected=app;ImageSource source;var nativeIcon=TrayBridge.Find(app.NativeIconId);if(nativeIcon!=null&&nativeIcon.Image!=null)source=nativeIcon.Image;else if(!icons.TryGetValue(app.Target,out source)){source=ShellIcons.PackageIcon(app.Target)??ShellBridge.FileIcon(app.Target);if(source!=null)icons[app.Target]=source;}Button button=null;button=MakeButton(source!=null?(object)new Image{Source=source,Width=18,Height=18,Stretch=Stretch.Uniform}:Glyph("\uE8A5",16),app.Name+" · Abrir aplicativo",()=>OpenBackground(selected,button));button.Width=27;button.Height=32;AttachNativeContext(button,selected);row.Children.Add(button);}
+   if(prefs.TrayIconsEnabled&&apps.Count>4){Button extra=null;extra=MakeButton(Glyph("\uE70E",13),"Mais aplicativos em segundo plano",()=>{var menu=new ContextMenu{Placement=PlacementMode.Top,PlacementTarget=extra,VerticalOffset=8};VisualTheme.Apply(menu);foreach(var app in BackgroundApps.Current()){var selected=app;var entry=new MenuItem{Header=new TextBlock{Text=app.Name,MaxWidth=320,TextTrimming=TextTrimming.CharacterEllipsis},ToolTip=DarkTip(app.Name)};entry.Click+=(s,e)=>OpenBackground(selected,null);AttachNativeContext(entry,selected);menu.Items.Add(entry);}OpenDockMenu(menu);});extra.Width=25;row.Children.Add(extra);}
+   bool connected=System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable();Button network=null;network=MakeButton(Glyph(connected?"\uE839":"\uEB55",16),connected?"Rede conectada · Configurações":"Sem conexão · Configurações",()=>ShowNetworkPanel(network));network.Width=28;row.Children.Add(network);
+   Button sound=null;sound=MakeButton(Glyph("\uE767",17),"Mixer de volume",()=>ShowVolumePanel(sound));sound.Width=28;row.Children.Add(sound);
+   var power=System.Windows.Forms.SystemInformation.PowerStatus;if(power.BatteryChargeStatus!=System.Windows.Forms.BatteryChargeStatus.NoSystemBattery&&power.BatteryLifePercent>=0){var battery=MakeButton(Glyph("\uE83F",17),"Bateria "+(int)(power.BatteryLifePercent*100)+"%",()=>Launch("ms-settings:batterysaver"));battery.Width=28;row.Children.Add(battery);}
+  }
+  MenuItem MonitorMenu(){var item=new MenuItem{Header="Exibir barra em"};var all=new MenuItem{Header="Todos os monitores",IsCheckable=true,IsChecked=prefs.AllMonitors};all.Click+=(s,e)=>SelectDisplayMode(true,null);item.Items.Add(all);int i=0;foreach(var screen in System.Windows.Forms.Screen.AllScreens.OrderByDescending(s=>s.Primary).ThenBy(s=>s.Bounds.Left)){var selected=screen;var choice=new MenuItem{Header="Monitor "+(++i)+(screen.Primary?" · Principal":" · Secundário"),IsCheckable=true,IsChecked=!prefs.AllMonitors&&prefs.MonitorDevice==screen.DeviceName};choice.Click+=(s,e)=>SelectDisplayMode(false,selected.DeviceName);item.Items.Add(choice);}return item;}
+ }
+}
