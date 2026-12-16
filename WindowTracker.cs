@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
 
-namespace FluentDock {
+namespace BifrostBar {
  // One snapshot and one event stream for all monitors. No window contents are read.
  public static class WindowTracker {
   delegate void EventCallback(IntPtr hook,uint code,IntPtr hwnd,int objectId,int childId,uint thread,uint time);

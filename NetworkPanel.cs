@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace FluentDock {
+namespace BifrostBar {
  public class WifiNetwork {public Guid Interface;public string Name,Profile;public uint Signal;public bool Connected,Secured,Connectable;}
  public sealed class WifiClient:IDisposable {
   IntPtr handle;

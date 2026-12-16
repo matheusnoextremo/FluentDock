@@ -7,7 +7,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Runtime.InteropServices;
 
-namespace FluentDock {
+namespace BifrostBar {
  public partial class Dock {
   FrameworkElement dismissedPanelAnchor;
   long dismissedPanelAt;
@@ -86,7 +86,7 @@ namespace FluentDock {
    }
   }
   internal static void Check(){
-   var parameters=new HwndSourceParameters("FluentDock popup dismissal test"){WindowStyle=0,PositionX=-10000,PositionY=-10000,Width=100,Height=100};
+   var parameters=new HwndSourceParameters("BifrostBar popup dismissal test"){WindowStyle=0,PositionX=-10000,PositionY=-10000,Width=100,Height=100};
    using(var source=new HwndSource(parameters)){
     var child=new Border();source.RootVisual=child;int closed=0;Action close=()=>closed++;
     var observer=new PopupOutsideClick(child,close);

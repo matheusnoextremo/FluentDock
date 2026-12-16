@@ -11,7 +11,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace FluentDock {
+namespace BifrostBar {
  public class OpenWindow {
   public IntPtr Handle,IconHandle; public string Title, Path, Key, ClassName;
  }
@@ -71,11 +71,11 @@ namespace FluentDock {
   public static string AppKey(string path){try{var key=System.IO.Path.GetFileNameWithoutExtension(path).ToLowerInvariant();return key=="steamwebhelper"?"steam":key;}catch{return path??"";}}
   public static string FriendlyName(string name,string key){switch((key??"").ToLowerInvariant()){case "brave":return "Brave";case "discord":return "Discord";case "explorer":return "Explorador de Arquivos";case "steam":return "Steam";case "chatgpt":return "ChatGPT";case "msedge":return "Microsoft Edge";}return System.Text.RegularExpressions.Regex.Replace(name??"Aplicativo",@"\s+\(\d+\)$","").Trim();}
   public static string ExecutableName(string path){try{string description=FileVersionInfo.GetVersionInfo(path).FileDescription;return FriendlyName(string.IsNullOrWhiteSpace(description)?System.IO.Path.GetFileNameWithoutExtension(path):description,AppKey(path));}catch{return FriendlyName(System.IO.Path.GetFileNameWithoutExtension(path),AppKey(path));}}
-  static bool IsExplorerTray(IntPtr hwnd){uint pid;GetWindowThreadProcessId(hwnd,out pid);var title=new StringBuilder(128);GetWindowText(hwnd,title,title.Capacity);return pid!=Process.GetCurrentProcess().Id&&title.ToString()!="FluentDock notification receiver";}
+  static bool IsExplorerTray(IntPtr hwnd){uint pid;GetWindowThreadProcessId(hwnd,out pid);var title=new StringBuilder(128);GetWindowText(hwnd,title,title.Capacity);return pid!=Process.GetCurrentProcess().Id&&title.ToString()!="BifrostBar notification receiver";}
   public static List<IntPtr> AllTaskbars(){var bars=new List<IntPtr>();EnumWindows((h,a)=>{var c=WindowClass(h);uint owner;GetWindowThreadProcessId(h,out owner);if(IsExplorerTray(h)&&(c=="Shell_TrayWnd"||c=="Shell_SecondaryTrayWnd"))bars.Add(h);return true;},IntPtr.Zero);return bars;}
   public static object[] TaskbarSnapshot(){return AllTaskbars().Select(h=>(object)new{Handle=h.ToInt64(),ClassName=WindowClass(h),Visible=IsWindowVisible(h),HasRegion=NativeTrayArea.HasRegion(h),RegionBounds=NativeTrayArea.RegionBounds(h),Monitor=MonitorBounds(h)}).ToArray();}
   public static object WindowGeometry(IntPtr hwnd){Rect r;GetWindowRect(hwnd,out r);var info=new MonitorInfo{Size=Marshal.SizeOf(typeof(MonitorInfo))};GetMonitorInfo(MonitorFromWindow(hwnd,2),ref info);int cloaked;DwmGetWindowAttribute(hwnd,14,out cloaked,4);return new{Bounds=r,WorkArea=info.Work,Dpi=GetDpiForWindow(hwnd),Cloaked=cloaked,Maximized=IsZoomed(hwnd),Style=GetWindowLong(hwnd,-16).ToInt64()};}
-  public static object[] TaskbarTree(){var list=new List<object>();foreach(var root in AllTaskbars()){list.Add(new{Handle=root.ToInt64(),Parent=0L,ClassName=WindowClass(root),Geometry=WindowGeometry(root)});EnumChildWindows(root,(h,a)=>{list.Add(new{Handle=h.ToInt64(),Parent=GetParent(h).ToInt64(),ClassName=WindowClass(h),Geometry=WindowGeometry(h)});return true;},IntPtr.Zero);}EnumWindows((h,a)=>{uint pid;GetWindowThreadProcessId(h,out pid);var path=ProcessPath(pid);if(path.EndsWith(@"\FluentDock.exe",StringComparison.OrdinalIgnoreCase))list.Add(new{Handle=h.ToInt64(),Parent=(long)pid,ClassName=WindowClass(h),Geometry=WindowGeometry(h)});return true;},IntPtr.Zero);return list.ToArray();}
+  public static object[] TaskbarTree(){var list=new List<object>();foreach(var root in AllTaskbars()){list.Add(new{Handle=root.ToInt64(),Parent=0L,ClassName=WindowClass(root),Geometry=WindowGeometry(root)});EnumChildWindows(root,(h,a)=>{list.Add(new{Handle=h.ToInt64(),Parent=GetParent(h).ToInt64(),ClassName=WindowClass(h),Geometry=WindowGeometry(h)});return true;},IntPtr.Zero);}EnumWindows((h,a)=>{uint pid;GetWindowThreadProcessId(h,out pid);var path=ProcessPath(pid);if(path.EndsWith(@"\BifrostBar.exe",StringComparison.OrdinalIgnoreCase))list.Add(new{Handle=h.ToInt64(),Parent=(long)pid,ClassName=WindowClass(h),Geometry=WindowGeometry(h)});return true;},IntPtr.Zero);return list.ToArray();}
   public static bool SameMonitor(Rect a,Rect b){return a.Left==b.Left&&a.Top==b.Top&&a.Right==b.Right&&a.Bottom==b.Bottom;}
   public static Rect MonitorBounds(IntPtr hwnd){var info=new MonitorInfo{Size=Marshal.SizeOf(typeof(MonitorInfo))};GetMonitorInfo(MonitorFromWindow(hwnd,2),ref info);return info.Monitor;}
   public static IntPtr TaskbarOn(Rect monitor){return AllTaskbars().FirstOrDefault(h=>SameMonitor(MonitorBounds(h),monitor));}
@@ -140,7 +140,7 @@ namespace FluentDock {
   public TaskbarReplacement(IntPtr handle,System.Windows.Forms.Screen screen,uint? baseline=null,bool reserveAll=false,bool nativeTray=false){hwnd=handle;monitor=new ShellBridge.Rect(screen.Bounds.Left,screen.Bounds.Top,screen.Bounds.Right,screen.Bounds.Bottom);var bars=ShellBridge.Taskbars();if(bars.Count==0)throw new InvalidOperationException("Barra nativa não encontrada. Ela não foi alterada.");originalState=baseline??ShellBridge.State(bars[0]);native=ShellBridge.TaskbarOn(monitor);bool nativeSlot=native!=IntPtr.Zero&&(originalState&1)==0;trayMode=nativeTray&&nativeSlot&&screen.Primary&&NativeTrayArea.Width(native)>0;changesState=screen.Primary&&!nativeSlot;registered=!nativeSlot&&(screen.Primary||native==IntPtr.Zero||reserveAll||(originalState&1)!=0);ShellBridge.Rect slot;if(native!=IntPtr.Zero&&ShellBridge.GetWindowRect(native,out slot))nativeHeight=Math.Max(24,Math.Min(120,slot.Bottom-slot.Top));}
   public void Acquire(int height){
    if(disposed||acquired)return;
-   ready=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FluentDock","restore-"+Process.GetCurrentProcess().Id+"-"+Guid.NewGuid().ToString("N")+".ready");
+   ready=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"BifrostBar","restore-"+Process.GetCurrentProcess().Id+"-"+Guid.NewGuid().ToString("N")+".ready");
    File.WriteAllText(Path.Combine(Path.GetDirectoryName(ready),"native-state.txt"),originalState.ToString());
    if(File.Exists(ready))File.Delete(ready);
    var self=Process.GetCurrentProcess();

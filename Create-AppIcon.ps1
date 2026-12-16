@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $assetDirectory = Join-Path $PSScriptRoot 'assets'
 $sourcePath = Join-Path $assetDirectory 'app-icon.png'
-$outputPath = Join-Path $assetDirectory 'FluentDock.ico'
+$outputPath = Join-Path $assetDirectory 'BifrostBar.ico'
 $source = [System.Drawing.Image]::FromFile($sourcePath)
 $frames = [System.Collections.Generic.List[byte[]]]::new()
 $sizes = @(16, 24, 32, 48, 64, 128, 256)

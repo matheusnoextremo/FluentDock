@@ -7,7 +7,7 @@ using Windows.Foundation;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
 
-namespace FluentDock {
+namespace BifrostBar {
  public class MediaBridge {
   GlobalSystemMediaTransportControlsSessionManager manager;
   GlobalSystemMediaTransportControlsSession session;

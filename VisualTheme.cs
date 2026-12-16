@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 
-namespace FluentDock {
+namespace BifrostBar {
  public static class VisualTheme {
   static ResourceDictionary cache;
   static ResourceDictionary Resources(){if(cache!=null)return cache;cache=(ResourceDictionary)XamlReader.Parse(@"

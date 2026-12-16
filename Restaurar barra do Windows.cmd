@@ -1,2 +1,2 @@
 @echo off
-start "" "%~dp0FluentDock.exe" --restore
+start "" "%~dp0BifrostBar.exe" --restore

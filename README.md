@@ -1,10 +1,10 @@
-# FluentDock
+# BifrostBar
 
 Uma barra compacta para Windows 11, com aplicativos fixados, prévias das janelas e controles de música, rede e volume.
 
 O projeto começou com a ideia de criar uma barra personalizável para usar em dois monitores. Este repositório reúne o código e a evolução da interface. O aplicativo ainda está em desenvolvimento e não foi publicado na Microsoft Store.
 
-![Configurações do FluentDock](docs/images/settings.png)
+![Configurações do BifrostBar](docs/images/settings.png)
 
 ## Recursos
 
@@ -28,13 +28,13 @@ A imagem das prévias usa conteúdo ilustrativo. Não contém capturas de janela
 Requisitos: Windows 11 x64, .NET Framework 4.8 e PowerShell. O script usa o compilador C# e os metadados WinRT instalados no Windows.
 
 ```powershell
-git clone https://github.com/matheusnoextremo/FluentDock.git
-cd FluentDock
+git clone https://github.com/matheusnoextremo/FluentDock.git BifrostBar
+cd BifrostBar
 .\build.ps1
-.\FluentDock.exe
+.\BifrostBar.exe
 ```
 
-Mantenha `FluentDock.exe.config` junto do executável: ele configura o desenho na escala de cada monitor. Os ícones estão incorporados no executável. O programa não configura inicialização automática com o Windows.
+Mantenha `BifrostBar.exe.config` junto do executável: ele configura o desenho na escala de cada monitor. Os ícones estão incorporados no executável. O programa não configura inicialização automática com o Windows.
 
 ## Usar
 
@@ -51,12 +51,12 @@ Os botões de fechar pedem o encerramento normal da janela. O aplicativo pode mo
 
 ## Restaurar o Windows
 
-O FluentDock oculta a barra original enquanto está ativo e a restaura ao sair. Um processo auxiliar cuida da restauração se o processo principal terminar inesperadamente.
+O BifrostBar oculta a barra original enquanto está ativo e a restaura ao sair. Um processo auxiliar cuida da restauração se o processo principal terminar inesperadamente.
 
 Também é possível executar:
 
 ```powershell
-.\FluentDock.exe --restore
+.\BifrostBar.exe --restore
 ```
 
 Ou usar `Restaurar barra do Windows.cmd` junto do executável.
@@ -66,13 +66,13 @@ Ou usar `Restaurar barra do Windows.cmd` junto do executável.
 Depois de compilar:
 
 ```powershell
-.\FluentDock.exe --self-test
-.\FluentDock.exe --branding-check
-.\FluentDock.exe --thumbnail-check
-.\FluentDock.exe --window-close-check
-.\FluentDock.exe --drag-hover-check
-.\FluentDock.exe --tray-grid-check
-.\FluentDock.exe --tray-layout-check
+.\BifrostBar.exe --self-test
+.\BifrostBar.exe --branding-check
+.\BifrostBar.exe --thumbnail-check
+.\BifrostBar.exe --window-close-check
+.\BifrostBar.exe --drag-hover-check
+.\BifrostBar.exe --tray-grid-check
+.\BifrostBar.exe --tray-layout-check
 ```
 
 As verificações de miniaturas e fechamento usam um destino oculto e janelas de teste próprias. A de arraste confere a espera, o cancelamento, a troca de destino e a separação entre arquivos e ícones fixados. Nenhuma delas fecha janelas do usuário ou move arquivos. Elas não substituem a conferência visual em diferentes telas, jogos e versões do Windows.
@@ -92,14 +92,14 @@ As verificações de miniaturas e fechamento usam um destino oculto e janelas de
 | `LockKeyFeedback.cs` | Avisos das teclas de bloqueio |
 | `Branding.cs`, `assets/` | Identidade visual |
 
-Preferências e diagnósticos locais ficam em `%LOCALAPPDATA%\FluentDock`. Esses arquivos, backups, executáveis e capturas pessoais não fazem parte do repositório. O observador das teclas de bloqueio não grava texto digitado.
+Preferências e diagnósticos locais ficam em `%LOCALAPPDATA%\BifrostBar`. Esses arquivos, backups, executáveis e capturas pessoais não fazem parte do repositório. O observador das teclas de bloqueio não grava texto digitado.
 
 ## Estado do projeto
 
 A integração da bandeja é experimental. A compatibilidade com outras configurações de Windows, programas e jogos continua em teste. Durante operações de arquivos, a ativação exige uma pausa sobre o ícone ou a prévia; passar rapidamente não abre a janela. A barra apenas traz o destino à frente: o aplicativo de destino recebe o arquivo quando ele é solto em sua janela. Janelas temporárias de arraste e transferência são filtradas da barra.
 
-O FluentDock é independente do FluentFlyout, da Microsoft e da Apple. O FluentFlyout é opcional e mantém suas próprias configurações.
+O BifrostBar é independente do FluentFlyout, da Microsoft e da Apple. O FluentFlyout é opcional e mantém suas próprias configurações.
 
 ## Referências e licença
 
-Veja [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) para as referências de interoperabilidade. A licença do código original do FluentDock ainda será definida.
+Veja [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) para as referências de interoperabilidade. A licença do código original do BifrostBar ainda será definida.

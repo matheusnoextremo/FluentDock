@@ -5,14 +5,14 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace FluentDock {
+namespace BifrostBar {
  public partial class Dock {
-  const string PinDragFormat="FluentDock.PinnedApplication";
+  const string PinDragFormat="BifrostBar.PinnedApplication";
   bool draggingApp;
   static int FindPin(List<Shortcut> apps,Shortcut app){string key=app.Key??ShellBridge.AppKey(app.Target);return apps.FindIndex(a=>ReferenceEquals(a,app)||string.Equals(a.Target,app.Target,StringComparison.OrdinalIgnoreCase)||((a.Key??ShellBridge.AppKey(a.Target))==key&&string.Equals(a.MatchTitle,app.MatchTitle,StringComparison.OrdinalIgnoreCase)));}
   static bool ReorderPin(List<Shortcut> apps,int source,int slot){if(source<0||source>=apps.Count)return false;slot=Math.Max(0,Math.Min(apps.Count,slot));if(source<slot)slot--;if(source==slot)return false;var app=apps[source];apps.RemoveAt(source);apps.Insert(slot,app);return true;}
   void RefreshPinnedLayout(){rebuildPending=true;Save();if(!row.IsMouseOver&&!draggingApp)Rebuild();}
-  void PinProgram(Shortcut app){if(FindPin(prefs.Apps,app)>=0)return;if(prefs.Apps.Count>=16){MessageBox.Show("Esta versão permite até 16 aplicativos fixados.","FluentDock");return;}prefs.Apps.Add(new Shortcut{Name=app.Name,Target=app.Target,Key=app.Key,IconPath=app.IconPath,MatchTitle=app.MatchTitle});RefreshPinnedLayout();}
+  void PinProgram(Shortcut app){if(FindPin(prefs.Apps,app)>=0)return;if(prefs.Apps.Count>=16){MessageBox.Show("Esta versão permite até 16 aplicativos fixados.","BifrostBar");return;}prefs.Apps.Add(new Shortcut{Name=app.Name,Target=app.Target,Key=app.Key,IconPath=app.IconPath,MatchTitle=app.MatchTitle});RefreshPinnedLayout();}
   void MovePin(Shortcut app,int direction){int index=FindPin(prefs.Apps,app);if(index<0)return;if(ReorderPin(prefs.Apps,index,direction<0?index-1:index+2))RefreshPinnedLayout();}
   void AddPinMenu(ContextMenu menu,Shortcut app,bool pinned){if(pinned){menu.Items.Add(new Separator());var left=new MenuItem{Header="Mover para a esquerda",IsEnabled=FindPin(prefs.Apps,app)>0};left.Click+=(s,e)=>MovePin(app,-1);menu.Items.Add(left);var right=new MenuItem{Header="Mover para a direita",IsEnabled=FindPin(prefs.Apps,app)<prefs.Apps.Count-1};right.Click+=(s,e)=>MovePin(app,1);menu.Items.Add(right);}menu.Opened+=(s,e)=>{CloseWindowPreviews();dockMenu=menu;};}
   void AttachPinDrag(Button button,Shortcut app){

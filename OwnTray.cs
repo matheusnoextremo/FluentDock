@@ -10,7 +10,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace FluentDock {
+namespace BifrostBar {
  // This is our own launcher area. It does not host, crop, or automate Explorer's tray.
  public static class BackgroundApps {
   static DateTime refreshed=DateTime.MinValue;
@@ -34,7 +34,7 @@ namespace FluentDock {
    try{using(var root=Registry.CurrentUser.OpenSubKey(@"Control Panel\NotifyIconSettings")){
     if(root!=null)foreach(string name in root.GetSubKeyNames())using(var entry=root.OpenSubKey(name)){
      string path=ExpandPath(entry.GetValue("ExecutablePath","") as string),key=ShellBridge.AppKey(path);
-     if(!live.Contains(path)||!File.Exists(path)||key=="fluentdock"||key=="explorer"||key=="monotificationux"||key=="nvdisplay.container"||result.Any(a=>a.Key==key))continue;
+     if(!live.Contains(path)||!File.Exists(path)||key=="bifrostbar"||key=="explorer"||key=="monotificationux"||key=="nvdisplay.container"||result.Any(a=>a.Key==key))continue;
      result.Add(new Shortcut{Name=ShellBridge.ExecutableName(path),Target=path,IconPath=path,Key=key});
     }
    }}catch{}
@@ -43,7 +43,7 @@ namespace FluentDock {
  }
  public partial class Dock {
   ContextMenu windowPicker,dockMenu;
-  void NativeContext(Shortcut app){CloseSystemPanel();CloseWindowPreviews();if(dockMenu!=null)dockMenu.IsOpen=false;Dispatcher.BeginInvoke(new Action(()=>{if(!TrayBridge.OpenContext(app.NativeIconId))MessageBox.Show("Este ícone ainda não forneceu um menu de notificação. Aguarde o aplicativo registrar o ícone novamente.","FluentDock");}));}
+  void NativeContext(Shortcut app){CloseSystemPanel();CloseWindowPreviews();if(dockMenu!=null)dockMenu.IsOpen=false;Dispatcher.BeginInvoke(new Action(()=>{if(!TrayBridge.OpenContext(app.NativeIconId))MessageBox.Show("Este ícone ainda não forneceu um menu de notificação. Aguarde o aplicativo registrar o ícone novamente.","BifrostBar");}));}
   void AttachNativeContext(UIElement target,Shortcut app){target.PreviewMouseRightButtonUp+=(s,e)=>{e.Handled=true;NativeContext(app);};}
   void OpenDockMenu(ContextMenu menu){menu.StaysOpen=false;CloseWindowPreviews();var anchor=menu.PlacementTarget as FrameworkElement;if(ConsumePanelDismiss(anchor))return;CloseSystemPanel();if(dockMenu!=null&&dockMenu.IsOpen){bool same=dockMenu.PlacementTarget==menu.PlacementTarget;dockMenu.Tag=true;dockMenu.IsOpen=false;if(same)return;}dockMenu=menu;ObservePanelClose(menu,ContextMenu.IsOpenProperty,anchor,null);dockMenu.IsOpen=true;}
   string backgroundSignature="";

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Interop;
 
-namespace FluentDock {
+namespace BifrostBar {
  public partial class Dock {
   static readonly List<Dock> displays=new List<Dock>();
   static bool changingDisplays,closingDisplays;
@@ -12,7 +12,7 @@ namespace FluentDock {
   string fixedMonitor;
   bool shellIntegrationReady;
   int shellStartRetries;
-  void StartShellIntegration(){if(quitting||paused||previewMode||shellIntegrationReady)return;if(ShellBridge.Taskbars().Count==0){if(++shellStartRetries>20){Log("A barra do Windows não ficou disponível para iniciar o FluentDock.");Quit();return;}var retry=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(250)};retry.Tick+=(s,e)=>{retry.Stop();StartShellIntegration();};retry.Start();return;}if(importPins)ImportWindowsPins();replacement=NewReplacement();CreateTray();shellIntegrationReady=true;Tick();if(quitting)return;Save();TrayBridge.Start();Log("Barra v0.14 iniciada em "+SelectedScreen().DeviceName);}
+  void StartShellIntegration(){if(quitting||paused||previewMode||shellIntegrationReady)return;if(ShellBridge.Taskbars().Count==0){if(++shellStartRetries>20){Log("A barra do Windows não ficou disponível para iniciar o BifrostBar.");Quit();return;}var retry=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(250)};retry.Tick+=(s,e)=>{retry.Stop();StartShellIntegration();};retry.Start();return;}if(importPins)ImportWindowsPins();replacement=NewReplacement();CreateTray();shellIntegrationReady=true;Tick();if(quitting)return;Save();TrayBridge.Start();Log("Barra v0.14 iniciada em "+SelectedScreen().DeviceName);}
   static uint NativeStateNow(){var bars=ShellBridge.Taskbars();return bars.Count>0?ShellBridge.State(bars[0]):0;}
   TaskbarReplacement NewReplacement(){return new TaskbarReplacement(new WindowInteropHelper(this).Handle,SelectedScreen(),sessionNativeState,prefs.AllMonitors,false);}
   static System.Windows.Forms.Screen[] DisplayTargets(Preferences p){var all=System.Windows.Forms.Screen.AllScreens.OrderByDescending(s=>s.Primary).ThenBy(s=>s.Bounds.Left).ToArray();return p.AllMonitors?all:new[]{all.FirstOrDefault(s=>s.DeviceName==p.MonitorDevice)??System.Windows.Forms.Screen.PrimaryScreen};}

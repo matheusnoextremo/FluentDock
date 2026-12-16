@@ -19,6 +19,6 @@ assignees: ''
 - Versão do Windows:
 - Quantidade de monitores:
 - Escala de cada monitor:
-- Versão ou commit do FluentDock:
+- Versão ou commit do BifrostBar:
 
 Se enviar uma captura, esconda dados pessoais e o conteúdo de conversas ou documentos.

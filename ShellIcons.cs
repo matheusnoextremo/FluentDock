@@ -8,7 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace FluentDock {
+namespace BifrostBar {
  public static class ShellIcons {
   [StructLayout(LayoutKind.Sequential)]struct Key{public Guid Format;public uint Id;}
   [StructLayout(LayoutKind.Explicit,Size=24)]struct Value{[FieldOffset(0)]public ushort Type;[FieldOffset(8)]public IntPtr Pointer;}

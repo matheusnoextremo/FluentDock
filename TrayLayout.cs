@@ -5,9 +5,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace FluentDock {
+namespace BifrostBar {
  public partial class Dock {
-  const string TrayDragFormat="FluentDock.TrayIcon";
+  const string TrayDragFormat="BifrostBar.TrayIcon";
   StackPanel trayStrip;
   Button trayOverflow;
   bool trayGridOpen;

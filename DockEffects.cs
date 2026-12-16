@@ -6,7 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 
-namespace FluentDock {
+namespace BifrostBar {
  // Fractional per-monitor layout rounding can produce a layout clip even when
  // ClipToBounds is false. Magnified content must keep its drawing above the row.
  public class OverflowButton:Button {protected override Geometry GetLayoutClip(Size slot){return ClipToBounds?base.GetLayoutClip(slot):null;}}

@@ -8,7 +8,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace FluentDock {
+namespace BifrostBar {
  public partial class Dock {
   static void CheckAudioControls(){using(var mixer=new AudioMixer()){var channels=new[]{mixer.Master}.Concat(mixer.Channels).ToArray();foreach(var channel in channels){float value=channel.Read();bool mute=channel.Muted();channel.Write(value);channel.Mute(mute);if(Math.Abs(channel.Read()-value)>.015||channel.Muted()!=mute)throw new InvalidOperationException("O controle de áudio não preservou o valor de "+channel.Name);}System.IO.File.WriteAllText(System.IO.Path.Combine(Home,"audio-controls-check.txt"),channels.Length+" controles de áudio aceitaram escrita e leitura dos próprios valores atuais, sem mudança de volume ou mute.");}}
   static void CheckSystemPanels(){

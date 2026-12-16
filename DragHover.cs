@@ -3,7 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 
-namespace FluentDock {
+namespace BifrostBar {
  // An activation target only: the destination application handles the eventual drop.
  internal sealed class DragHoverActivation {
   readonly DispatcherTimer timer;
@@ -16,7 +16,7 @@ namespace FluentDock {
   }
   internal static bool IsExternal(IDataObject data){
    if(data==null)return false;
-   try{return !data.GetDataPresent("FluentDock.PinnedApplication",false)&&!data.GetDataPresent("FluentDock.TrayIcon",false);}catch{return false;}
+   try{return !data.GetDataPresent("BifrostBar.PinnedApplication",false)&&!data.GetDataPresent("BifrostBar.TrayIcon",false);}catch{return false;}
   }
   internal void Over(){if(inside)return;inside=true;activated=false;timer.Start();}
   internal void Leave(){inside=false;activated=false;timer.Stop();}
@@ -41,8 +41,8 @@ namespace FluentDock {
    var first=new DragHoverActivation(()=>fired+=10,50);var second=new DragHoverActivation(()=>fired+=100,50);
    first.Over();first.Leave();second.Over();Pump(90);second.Leave();
    if(fired!=102)throw new InvalidOperationException("Troca de destino ativou a janela anterior.");
-   var files=new DataObject(DataFormats.FileDrop,new[]{Path.Combine(Path.GetTempPath(),"FluentDock-drag-test.txt")});
-   var pin=new DataObject();pin.SetData("FluentDock.PinnedApplication",new Shortcut{Name="Teste"});
+   var files=new DataObject(DataFormats.FileDrop,new[]{Path.Combine(Path.GetTempPath(),"BifrostBar-drag-test.txt")});
+   var pin=new DataObject();pin.SetData("BifrostBar.PinnedApplication",new Shortcut{Name="Teste"});
    if(!IsExternal(files)||!IsExternal(new DataObject(DataFormats.UnicodeText,"Teste"))||IsExternal(pin)||IsExternal(null))throw new InvalidOperationException("Arraste externo confundido com reorganização de ícones.");
    File.WriteAllText(path,"Arraste: espera, ativação única, saída/cancelamento, reentrada, troca de destino e separação dos fixados verificados. Nenhum arquivo foi aberto ou movido.");
   }

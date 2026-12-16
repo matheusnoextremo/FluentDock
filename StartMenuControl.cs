@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
 
-namespace FluentDock {
+namespace BifrostBar {
  public static class StartMenuControl {
   [ComImport,Guid("7E5FE3D9-985F-4908-91F9-EE19F9FD1514")]class AppVisibility {}
   [ComImport,Guid("2246EA2D-CAEA-4444-A3C4-6DE827E44313"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]interface IAppVisibility {
