@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -31,14 +31,14 @@ namespace BifrostBar {
   }
   internal static StackPanel Buttons(Action close,Action maximize,Action minimize,out Button yellow,out Button blue){
    var panel=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(8,0,8,0)};
-   panel.Children.Add(Dot(Color.FromRgb(255,96,92),"Fechar janela",close));
+   blue=Dot(Color.FromRgb(95,163,244),"Minimizar janela",minimize);panel.Children.Add(blue);
    yellow=Dot(Color.FromRgb(255,190,66),"Maximizar ou restaurar",maximize);panel.Children.Add(yellow);
-   blue=Dot(Color.FromRgb(95,163,244),"Minimizar janela",minimize);panel.Children.Add(blue);return panel;
+   panel.Children.Add(Dot(Color.FromRgb(255,96,92),"Fechar janela",close));return panel;
   }
   internal static Brush Surface(bool light){return new LinearGradientBrush(light?Color.FromRgb(248,249,252):Color.FromRgb(45,53,65),light?Color.FromRgb(233,237,243):Color.FromRgb(30,37,47),90);}
   internal static Border Header(string title,Action close,Action maximize,Action minimize,bool light,out Button yellow,out Button blue){
    var grid=new Grid();grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(102)});grid.ColumnDefinitions.Add(new ColumnDefinition());grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(102)});
-   grid.Children.Add(Buttons(close,maximize,minimize,out yellow,out blue));
+   var controls=Buttons(close,maximize,minimize,out yellow,out blue);Grid.SetColumn(controls,2);grid.Children.Add(controls);
    var text=new TextBlock{Text=title,FontFamily=new FontFamily("Segoe UI"),FontSize=12,FontWeight=FontWeights.SemiBold,Foreground=light?new SolidColorBrush(Color.FromRgb(39,48,60)):new SolidColorBrush(Color.FromRgb(233,239,247)),TextTrimming=TextTrimming.CharacterEllipsis,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,IsHitTestVisible=false};Grid.SetColumn(text,1);grid.Children.Add(text);
    return new Border{Background=Surface(light),BorderBrush=new SolidColorBrush(light?Color.FromArgb(55,77,90,110):Color.FromArgb(50,180,201,222)),BorderThickness=new Thickness(0,0,0,1),Child=grid};
   }
@@ -97,6 +97,12 @@ namespace BifrostBar {
   [DllImport("dwmapi.dll")]static extern int DwmGetWindowAttribute(IntPtr hwnd,int attribute,out int value,int size);
   internal static bool StandardFrame(long style,long extended,int height,double scale){return (style&0x00c00000)==0x00c00000&&(style&0x00080000)!=0&&(style&0x40000000)==0&&(extended&0x00000080)==0&&(extended&0x08000000)==0&&height>=18*scale&&height<=58*scale;}
   internal static bool CustomFrameApp(string process,string cls){return process=="explorer"&&cls=="CabinetWClass";}
+  static DateTime surfaceUpdated;static Color captionColor;
+  internal static Brush CaptionSurface(IntPtr hwnd,bool light){
+   int native;if(DwmGetWindowAttribute(hwnd,35,out native,4)==0&&unchecked((uint)native)<0xfffffffe)return new SolidColorBrush(Color.FromRgb((byte)native,(byte)(native>>8),(byte)(native>>16)));
+   if((DateTime.UtcNow-surfaceUpdated).TotalSeconds>3){captionColor=Color.FromRgb(32,32,32);try{using(var theme=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")){if(theme!=null&&Convert.ToInt32(theme.GetValue("AppsUseLightTheme",0))!=0)captionColor=Color.FromRgb(249,249,249);}using(var dwm=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\DWM")){if(dwm!=null&&Convert.ToInt32(dwm.GetValue("ColorPrevalence",0))!=0){uint color=unchecked((uint)Convert.ToInt32(dwm.GetValue("AccentColor",0)));captionColor=Color.FromRgb((byte)color,(byte)(color>>8),(byte)(color>>16));}}}catch{}surfaceUpdated=DateTime.UtcNow;}
+   return new SolidColorBrush(light?Color.FromRgb(249,249,249):captionColor);
+  }
   static bool OrdinaryProcess(uint pid){var process=OpenProcess(0x1000,false,pid);if(process==IntPtr.Zero)return false;IntPtr token=IntPtr.Zero;try{if(!OpenProcessToken(process,8,out token))return false;int elevated,returned;return GetTokenInformation(token,20,out elevated,4,out returned)&&elevated==0;}finally{if(token!=IntPtr.Zero)CloseHandle(token);CloseHandle(process);}}
   internal static string GeometryCheck(IntPtr hwnd){var info=new TitleInfo{Size=Marshal.SizeOf(typeof(TitleInfo)),State=new uint[6]};bool found=GetTitleBarInfo(hwnd,ref info);var point=new PixelPoint();ClientToScreen(hwnd,ref point);ShellBridge.Rect rect;DwmGetWindowAttribute(hwnd,9,out rect,Marshal.SizeOf(typeof(ShellBridge.Rect)));ShellBridge.Rect buttons;DwmGetWindowAttribute(hwnd,5,out buttons,Marshal.SizeOf(typeof(ShellBridge.Rect)));var cls=new StringBuilder(256);GetClassName(hwnd,cls,cls.Capacity);return "class="+cls+"; buttons="+buttons.Left+","+buttons.Top+","+buttons.Right+","+buttons.Bottom+"; visible="+ShellBridge.IsWindowVisible(hwnd)+"; owner="+GetWindow(hwnd,4)+"; style="+GetStyle(hwnd,-16).ToInt64().ToString("x")+"; extended="+GetStyle(hwnd,-20).ToInt64().ToString("x")+"; title="+found+"/"+info.State[0]+"/"+info.State[5]+"; frame="+rect.Left+","+rect.Top+","+rect.Right+","+rect.Bottom+"; client="+point.Y+"; caption="+info.Bounds.Top+","+info.Bounds.Bottom;}
   internal static CaptionTarget Inspect(IntPtr hwnd,bool allowOwn=false){
@@ -152,11 +158,11 @@ namespace BifrostBar {
   internal void Display(CaptionTarget target,bool useLight){
    latest=target;
    if(Target!=target.Handle||title!=target.Title||light!=useLight||compact!=target.ControlsOnly){Target=target.Handle;title=target.Title;light=useLight;compact=target.ControlsOnly;Action close=()=>{var handle=Target;Dismiss();CaptionNative.Command(handle,0xf060);};Action minimize=()=>{var handle=Target;Dismiss();CaptionNative.Command(handle,0xf020);};Border header;
-    if(compact){var buttons=MacCaption.Buttons(close,()=>CaptionNative.Maximize(Target),minimize,out yellow,out blue);buttons.HorizontalAlignment=HorizontalAlignment.Center;header=new Border{Background=MacCaption.Surface(light),CornerRadius=new CornerRadius(0,8,0,8),ClipToBounds=true,Child=buttons};}
+    if(compact){var buttons=MacCaption.Buttons(close,()=>CaptionNative.Maximize(Target),minimize,out yellow,out blue);var slots=new System.Windows.Controls.Primitives.UniformGrid{Columns=3};foreach(Button button in buttons.Children){button.Width=double.NaN;button.Height=double.NaN;button.HorizontalAlignment=HorizontalAlignment.Stretch;button.VerticalAlignment=VerticalAlignment.Stretch;}while(buttons.Children.Count>0){var button=buttons.Children[0];buttons.Children.RemoveAt(0);slots.Children.Add(button);}header=new Border{Background=CaptionNative.CaptionSurface(Target,light),CornerRadius=new CornerRadius(0,7,0,0),ClipToBounds=true,Child=slots};}
     else header=MacCaption.Header(title,close,()=>CaptionNative.Maximize(Target),minimize,light,out yellow,out blue);
     header.MouseLeftButtonDown+=(s,e)=>{if(e.OriginalSource is Button||FindButton(e.OriginalSource as DependencyObject))return;e.Handled=true;if(e.ClickCount==2)CaptionNative.Maximize(Target);else{var handle=Target;Dismiss();CaptionNative.BeginDrag(handle);}};Content=header;
    }
-   yellow.IsEnabled=target.CanMaximize;blue.IsEnabled=target.CanMinimize;
+   if(compact)((Border)Content).Background=CaptionNative.CaptionSurface(Target,light);yellow.IsEnabled=target.CanMaximize;blue.IsEnabled=target.CanMinimize;
    var own=new WindowInteropHelper(this).EnsureHandle();if(!IsVisible)Show();ApplyBounds();
   }
   void ApplyBounds(){if(latest==null||IsClosed||!IsVisible)return;var source=PresentationSource.FromVisual(this);double scale=source==null?1:source.CompositionTarget.TransformToDevice.M11;var bounds=latest.Bounds;ShellBridge.Rect actual;bool exact=ShellBridge.GetWindowRect(new WindowInteropHelper(this).Handle,out actual)&&actual.Left==bounds.Left&&actual.Top==bounds.Top&&actual.Right==bounds.Right&&actual.Bottom==bounds.Bottom;if(exact&&placedTarget==latest.Handle&&placedScale==scale&&placedBounds.Left==bounds.Left&&placedBounds.Top==bounds.Top&&placedBounds.Right==bounds.Right&&placedBounds.Bottom==bounds.Bottom)return;Width=(bounds.Right-bounds.Left)/scale;Height=(bounds.Bottom-bounds.Top)/scale;CaptionNative.Place(new WindowInteropHelper(this).Handle,latest);placedTarget=latest.Handle;placedBounds=bounds;placedScale=scale;}
@@ -235,7 +241,7 @@ namespace BifrostBar {
     CaptionNative.Command(handle,0xf020);Pump();if(form.WindowState!=System.Windows.Forms.FormWindowState.Minimized)throw new Exception("Minimizar falhou.");CaptionNative.Command(handle,0xf120);Pump();CaptionNative.Maximize(handle);Pump();if(form.WindowState!=System.Windows.Forms.FormWindowState.Maximized)throw new Exception("Maximizar falhou.");CaptionNative.Maximize(handle);Pump();if(form.WindowState!=System.Windows.Forms.FormWindowState.Normal)throw new Exception("Restaurar falhou.");results.Add("Comandos reais de minimizar, maximizar e restaurar verificados");
     bool asked=false;form.FormClosing+=(s,e)=>{asked=true;e.Cancel=true;};CaptionNative.Command(handle,0xf060);Pump();if(!asked||!ShellBridge.IsWindow(handle))throw new Exception("Fechamento cancelável incorreto.");results.Add("Fechar respeita a confirmação do aplicativo");
    }
-   Button yellow,blue;var row=MacCaption.Buttons(()=>{},()=>{},()=>{},out yellow,out blue);if(row.Children.Count!=3||AutomationProperties.GetName((Button)row.Children[0])!="Fechar janela"||AutomationProperties.GetName(yellow)!="Maximizar ou restaurar"||AutomationProperties.GetName(blue)!="Minimizar janela")throw new Exception("Botões sem ordem ou acessibilidade.");results.Add("Ordem vermelho/amarelo/azul e rótulos acessíveis verificados");
+   Button yellow,blue;var row=MacCaption.Buttons(()=>{},()=>{},()=>{},out yellow,out blue);if(row.Children.Count!=3||AutomationProperties.GetName((Button)row.Children[0])!="Minimizar janela"||AutomationProperties.GetName((Button)row.Children[2])!="Fechar janela"||AutomationProperties.GetName(yellow)!="Maximizar ou restaurar"||AutomationProperties.GetName(blue)!="Minimizar janela")throw new Exception("Botões sem ordem ou acessibilidade.");results.Add("Ordem azul/amarelo/vermelho e rótulos acessíveis verificados");
    var own=new Window{Title="Configurações de teste",Content=new Border()};try{var style=own.WindowStyle;MacOwnFrame.Apply(own,true);if(WindowChrome.GetWindowChrome(own)==null||own.WindowStyle!=WindowStyle.None)throw new Exception("Frame próprio não aplicado.");MacOwnFrame.Apply(own,false);if(WindowChrome.GetWindowChrome(own)!=null||own.WindowStyle!=style)throw new Exception("Frame próprio não restaurado.");results.Add("WindowChrome das configurações aplicado e restaurado");}finally{own.Close();}
    using(var first=new System.Windows.Forms.Form{Text="Primeira janela",Width=500,Height=300})using(var second=new System.Windows.Forms.Form{Text="Segunda janela",Width=500,Height=300}){first.Show();second.Show();ShellBridge.ShowWindow(first.Handle,5);ShellBridge.ShowWindow(second.Handle,5);Pump();var a=CaptionNative.Inspect(first.Handle,true);var b=CaptionNative.Inspect(second.Handle,true);if(a==null||b==null)throw new Exception("Janelas de foco não reconhecidas.");var left=new MacCaptionOverlay();var right=new MacCaptionOverlay();try{left.Display(a,false);right.Display(b,false);second.Activate();Pump();if(!left.IsVisible||!right.IsVisible)throw new Exception("Barra desapareceu ao trocar o foco.");results.Add("Duas barras de título mantidas ao trocar o foco entre janelas");}finally{left.Dismiss();right.Dismiss();if(!left.IsClosed)left.Close();if(!right.IsClosed)right.Close();}}
    var prefs=new Preferences{MacWindowStyle=true,MacWindowLight=true,WindowStyleExcluded=new List<string>{"teste"}};var json=new System.Web.Script.Serialization.JavaScriptSerializer();var restored=json.Deserialize<Preferences>(json.Serialize(prefs));if(!restored.MacWindowStyle||!restored.MacWindowLight||restored.WindowStyleExcluded.Count!=1)throw new Exception("Preferências do módulo não preservadas.");results.Add("Ativação, tema e exclusões preservados na configuração");
@@ -248,12 +254,12 @@ namespace BifrostBar {
  }
  public partial class Dock {
   void RenderWindowStyleSettings(){
-   var panel=SettingsPage("Janelas","Um visual mais leve para as suas janelas. Personalize a janelas compatíveis visíveis, incluindo controles compatíveis do Explorador.");
-   panel.Children.Add(SettingsRow("Estilo de Mac","Botões vermelho, amarelo e azul, com título centralizado e uma superfície suave.",SettingsSwitch(prefs.MacWindowStyle,value=>{prefs.MacWindowStyle=value;RenderWindowStyleSettings();}),"\uE737"));
+   var panel=SettingsPage("Janelas","Um visual mais leve para as suas janelas. Personalize as janelas compatíveis visíveis, incluindo controles compatíveis do Explorador.");
+   panel.Children.Add(SettingsRow("Estilo de Mac","Controles à direita: azul minimiza, amarelo maximiza/restaura e vermelho fecha.",SettingsSwitch(prefs.MacWindowStyle,value=>{prefs.MacWindowStyle=value;RenderWindowStyleSettings();}),"\uE737"));
    var preview=new StackPanel();Button yellow,blue;
    var header=MacCaption.Header("Prévia do estilo",()=>{},()=>{},()=>{},prefs.MacWindowLight,out yellow,out blue);header.Height=38;
    var example=new Border{CornerRadius=new CornerRadius(10),BorderBrush=SettingsBrush("#415164"),BorderThickness=new Thickness(1),Child=header,ClipToBounds=true};preview.Children.Add(example);
-   var legend=SettingsText("Vermelho fecha · Amarelo maximiza/restaura · Azul minimiza",11);legend.Margin=new Thickness(0,10,0,0);preview.Children.Add(legend);panel.Children.Add(SettingsCard(preview));
+   var legend=SettingsText("Azul minimiza · Amarelo maximiza/restaura · Vermelho fecha",11);legend.Margin=new Thickness(0,10,0,0);preview.Children.Add(legend);panel.Children.Add(SettingsCard(preview));
    panel.Children.Add(SettingsRow("Superfície clara","Use um acabamento claro nas barras de título dos outros aplicativos.",SettingsSwitch(prefs.MacWindowLight,value=>{prefs.MacWindowLight=value;RenderWindowStyleSettings();}),"\uE793"));
    windowStyleStatus=SettingsText(previewMode?"Prévia do estilo de janelas":WindowAppearance.Status,12,"#91D4EC");panel.Children.Add(SettingsCard(windowStyleStatus));
    var demonstrate=SettingsButton("Abrir janela de teste",WindowAppearance.Demonstrate);demonstrate.IsEnabled=prefs.MacWindowStyle&&!previewMode;panel.Children.Add(SettingsRow("Experimente o estilo","Uma janela de demonstração para testar os controles.",demonstrate,"\uE7C3"));

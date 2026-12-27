@@ -1,4 +1,4 @@
-# BifrostBar
+﻿# BifrostBar
 
 Uma barra compacta para Windows 11, com aplicativos fixados, prévias das janelas e controles de música, rede e volume.
 
@@ -8,11 +8,11 @@ O projeto começou com a ideia de criar uma barra personalizável para usar em d
 
 ## Recursos
 
-- Fixar e ordenar aplicativos por arraste ou pelo menu.
-- Ampliar ícones ao passar o mouse, com vidro nas cores dos aplicativos.
+- Fixar e ordenar aplicativos por arraste ou pelo menu, com o ícone no cursor e indicação do destino.
+- Ampliar ícones ao passar o mouse, com vidro nas cores dos aplicativos e renovação da imagem no hover.
 - Exibir a barra em um monitor ou em todos.
 - Ver prévias ao vivo e abrir duas janelas lado a lado.
-- Fechar, minimizar e maximizar/restaurar pelas prévias, com botões vermelho (fechar), amarelo (maximizar/restaurar) e azul (minimizar ou maximizar quando já minimizada), nessa ordem. As bolinhas não exibem símbolos; o hover muda a cor suavemente.
+- Fechar, minimizar e maximizar/restaurar pelas prévias, com botões azul (minimizar), amarelo (maximizar/restaurar) e vermelho (fechar), nessa ordem à direita. As bolinhas não exibem símbolos; o hover muda a cor suavemente.
 - Controlar música, volume geral e volume de cada aplicativo.
 - Consultar a rede e conectar a perfis Wi-Fi já salvos quando o serviço está disponível.
 - Abrir os aplicativos em segundo plano em uma grade de ícones, com nomes no hover e menus no botão direito. O painel fecha ao clicar fora.
@@ -52,7 +52,7 @@ Os botões de fechar pedem o encerramento normal da janela. O aplicativo pode mo
 
 ## Estilo de janelas — versão 0.2.0
 
-Em **Configurações → Janelas**, ative **Estilo de Mac**. Nas janelas próprias e tradicionais, os botões ficam à esquerda: vermelho fecha normalmente, amarelo maximiza/restaura e azul minimiza. O título fica centralizado. Há acabamento claro para barras externas, exclusão por aplicativo e uma janela de teste para experimentar os controles.
+Em **Configurações → Janelas**, ative **Estilo de Mac**. Os botões ficam à direita, na ordem do Windows: azul minimiza, amarelo maximiza/restaura e vermelho fecha normalmente. O título fica centralizado. Há acabamento claro para barras externas, exclusão por aplicativo e uma janela de teste para experimentar os controles.
 
 ![Configurações do estilo de janelas](docs/images/window-style.png)
 
