@@ -1,4 +1,4 @@
-# BifrostBar
+﻿# BifrostBar
 
 Uma barra compacta para Windows 11, com aplicativos fixados, prévias das janelas e controles de música, rede e volume.
 
@@ -8,15 +8,16 @@ O projeto começou com a ideia de criar uma barra personalizável para usar em d
 
 ## Recursos
 
-- Fixar e ordenar aplicativos por arraste ou pelo menu.
-- Ampliar ícones ao passar o mouse, com vidro nas cores dos aplicativos.
+- Fixar e ordenar aplicativos por arraste ou pelo menu, com o ícone no cursor e indicação do destino.
+- Ampliar ícones ao passar o mouse, com vidro nas cores dos aplicativos e renovação da imagem no hover.
 - Exibir a barra em um monitor ou em todos.
 - Ver prévias ao vivo e abrir duas janelas lado a lado.
-- Fechar, minimizar e maximizar/restaurar pelas prévias, com botões vermelho (fechar), amarelo (maximizar/restaurar) e azul (minimizar ou maximizar quando já minimizada), nessa ordem. As bolinhas não exibem símbolos; o hover muda a cor suavemente.
+- Fechar, minimizar e maximizar/restaurar pelas prévias, com botões azul (minimizar), amarelo (maximizar/restaurar) e vermelho (fechar), nessa ordem à direita. As bolinhas não exibem símbolos; o hover muda a cor suavemente.
 - Controlar música, volume geral e volume de cada aplicativo.
 - Consultar a rede e conectar a perfis Wi-Fi já salvos quando o serviço está disponível.
 - Abrir os aplicativos em segundo plano em uma grade de ícones, com nomes no hover e menus no botão direito. O painel fecha ao clicar fora.
 - Configurar avisos de Caps Lock, Num Lock e Scroll Lock.
+- Personalizar as configurações e a barra de título de janelas compatíveis visíveis, com botões vermelho, amarelo e azul.
 - Acessar relógio, data, lixeira e configurações.
 
 ![Controles das prévias](docs/images/window-previews.png)
@@ -48,6 +49,24 @@ Mantenha `BifrostBar.exe.config` junto do executável: ele configura o desenho n
 - Executar o programa novamente abre as configurações e reativa a barra se ela estiver pausada.
 
 Os botões de fechar pedem o encerramento normal da janela. O aplicativo pode mostrar sua confirmação para salvar arquivos.
+
+## Estilo de janelas — versão 0.2.0
+
+Em **Configurações → Janelas**, ative **Estilo de Mac**. Os botões ficam à direita, na ordem do Windows: azul minimiza, amarelo maximiza/restaura e vermelho fecha normalmente. O título fica centralizado. Há acabamento claro para barras externas, exclusão por aplicativo e uma janela de teste para experimentar os controles.
+
+![Configurações do estilo de janelas](docs/images/window-style.png)
+
+O frame das configurações do BifrostBar é substituído com WindowChrome, preservando redimensionamento, arraste e duplo clique. A personalização de outras janelas é **experimental e usa barras auxiliares**, não uma substituição interna dos controles de cada programa. Essas barras permanecem nas janelas compatíveis visíveis ao trocar o foco; eventos de localização e movimento sincronizam o posicionamento, com verificação física de DPI e limites. No Explorador, apenas a área de controles é usada, mantendo as abas livres. Navegadores foram excluídos após o ensaio visual mostrar interferência na interface. Diálogos, aplicativos elevados e jogos em tela cheia não são adaptados.
+
+A barra externa é uma janela auxiliar sem ativação, vinculada ao aplicativo compatível, sem aparecer na barra de tarefas ou no Alt+Tab. Não altera estilos, conteúdo ou arquivos das janelas de outros programas. Desativar o módulo, pausar ou sair remove a personalização. O Windows reaparece com os controles originais. O módulo começa desativado em configurações novas; `--mac-windows` o ativa explicitamente.
+
+Para conferir a implementação:
+
+```powershell
+.\BifrostBar.exe --window-style-check
+```
+
+A verificação abre apenas uma janela de teste própria. Confere compatibilidade, controles reais/cancelamento de fechamento, posicionamento em todos os monitores disponíveis, restauração do frame próprio, acessibilidade e persistência das preferências. Não fecha janelas de outros aplicativos.
 
 ## Restaurar o Windows
 
@@ -84,6 +103,7 @@ As verificações de miniaturas e fechamento usam um destino oculto e janelas de
 | `Dock.cs`, `DockEffects.cs` | Barra e efeitos dos ícones |
 | `MultiMonitor.cs`, `WindowTracker.cs` | Monitores e atualização compartilhada das janelas |
 | `WindowPreviews.cs` | Prévias DWM e ações das janelas |
+| `WindowAppearance.cs` | Estilo de janelas compatíveis, controles e restauração |
 | `SettingsDashboard.cs` | Configurações |
 | `PinnedApps.cs`, `DragHover.cs`, `TrayLayout.cs` | Fixação, ordenação, ícones ocultos e ativação de janelas durante arrastes |
 | `AudioMixer.cs`, `MediaBridge.cs` | Áudio e reprodução |
