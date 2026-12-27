@@ -42,7 +42,7 @@ namespace BifrostBar {
    button.PreviewMouseMove+=(s,e)=>{
     if(!pressed||draggingApp||e.LeftButton!=MouseButtonState.Pressed)return;var point=e.GetPosition(button);
     if(Math.Abs(point.X-origin.X)<SystemParameters.MinimumHorizontalDragDistance&&Math.Abs(point.Y-origin.Y)<SystemParameters.MinimumVerticalDragDistance)return;
-    pressed=false;draggingApp=true;draggingTrayIcons=true;button.ReleaseMouseCapture();ResetMagnification();e.Handled=true;
+    pressed=false;draggingApp=true;draggingTrayIcons=true;button.ReleaseMouseCapture();SetDragTarget(null);e.Handled=true;
     var panel=trayGridOpen?systemPanel:null;if(panel!=null)panel.StaysOpen=true;
     try{var data=new DataObject();data.SetData(TrayDragFormat,app);DragIconFeedback.Run(button,data);}
     finally{draggingApp=false;draggingTrayIcons=false;button.ReleaseMouseCapture();if(panel!=null)panel.StaysOpen=false;if(trayGridOpen&&systemPanel!=null)systemPanel.StaysOpen=false;if(pendingTrayRefresh!=null){var refresh=pendingTrayRefresh;pendingTrayRefresh=null;Dispatcher.BeginInvoke(new Action(refresh.RefreshTrayLayout));}}

@@ -19,7 +19,7 @@ namespace BifrostBar {
    Point origin=new Point();bool pressed=false;
    button.PreviewMouseLeftButtonDown+=(s,e)=>{origin=e.GetPosition(this);pressed=true;};
    button.PreviewMouseLeftButtonUp+=(s,e)=>pressed=false;
-   button.PreviewMouseMove+=(s,e)=>{if(!pressed||draggingApp||e.LeftButton!=MouseButtonState.Pressed)return;var point=e.GetPosition(this);if(Math.Abs(point.X-origin.X)<SystemParameters.MinimumHorizontalDragDistance&&Math.Abs(point.Y-origin.Y)<SystemParameters.MinimumVerticalDragDistance)return;pressed=false;CloseWindowPreviews();draggingApp=true;button.ReleaseMouseCapture();ResetMagnification();e.Handled=true;try{var data=new DataObject();data.SetData(PinDragFormat,app);DragIconFeedback.Run(button,data);}finally{draggingApp=false;rebuildPending=true;button.ReleaseMouseCapture();RefreshPinnedLayout();}};
+   button.PreviewMouseMove+=(s,e)=>{if(!pressed||draggingApp||e.LeftButton!=MouseButtonState.Pressed)return;var point=e.GetPosition(this);if(Math.Abs(point.X-origin.X)<SystemParameters.MinimumHorizontalDragDistance&&Math.Abs(point.Y-origin.Y)<SystemParameters.MinimumVerticalDragDistance)return;pressed=false;CloseWindowPreviews();draggingApp=true;button.ReleaseMouseCapture();SetDragTarget(null);e.Handled=true;try{var data=new DataObject();data.SetData(PinDragFormat,app);DragIconFeedback.Run(button,data);}finally{draggingApp=false;rebuildPending=true;button.ReleaseMouseCapture();RefreshPinnedLayout();}};
    button.AllowDrop=true;
    button.DragOver+=(s,e)=>{if(!e.Data.GetDataPresent(PinDragFormat))return;button.Opacity=.75;e.Effects=DragDropEffects.Move;e.Handled=true;};
    button.DragLeave+=(s,e)=>button.Opacity=1;

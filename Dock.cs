@@ -79,7 +79,7 @@ namespace BifrostBar {
    WindowStartupLocation=WindowStartupLocation.Manual;UseLayoutRounding=true;SnapsToDevicePixels=true;RenderOptions.SetBitmapScalingMode(this,BitmapScalingMode.HighQuality);
    var root=new Grid { Margin=new Thickness(6,2,6,2) };
    shell=new OverflowBorder { HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,CornerRadius=new CornerRadius(18), Padding=new Thickness(10,2,10,2), BorderThickness=new Thickness(1), BorderBrush=new SolidColorBrush(Color.FromArgb(30,160,160,160)), Effect=new DropShadowEffect { BlurRadius=12, ShadowDepth=2, Opacity=0.16, Color=Colors.Black } };
-   row=new StackPanel { Orientation=Orientation.Horizontal, VerticalAlignment=VerticalAlignment.Center,ClipToBounds=false };row.MouseMove+=(s,e)=>{if(ShellBridge.LeftButtonHeld()&&!draggingApp){ResetMagnification();return;}MagnifyAt(e.GetPosition(row).X);};row.MouseLeave+=(s,e)=>ResetMagnification();
+   row=new StackPanel { Orientation=Orientation.Horizontal, VerticalAlignment=VerticalAlignment.Center,ClipToBounds=false };row.MouseMove+=(s,e)=>{if(draggingApp)return;if(ShellBridge.LeftButtonHeld()){ResetMagnification();return;}MagnifyAt(e.GetPosition(row).X);};row.MouseLeave+=(s,e)=>ResetMagnification();
    shell.MaxWidth=Math.Max(280,SystemParameters.WorkArea.Width-36);
    shell.Child=new OverflowViewbox { Child=row,Stretch=Stretch.Uniform,StretchDirection=StretchDirection.DownOnly }; root.Children.Add(shell); Content=root;
    AllowDrop=true;

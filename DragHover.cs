@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
@@ -14,9 +14,11 @@ namespace BifrostBar {
   }
   internal static void Run(System.Windows.Controls.Button button,DataObject data){
    System.Windows.Input.Cursor cursor=null;try{cursor=CursorFor(FindImage(button));}catch{}
-   System.Windows.GiveFeedbackEventHandler feedback=(s,e)=>{if(cursor==null)return;e.UseDefaultCursors=false;System.Windows.Input.Mouse.SetCursor(cursor);e.Handled=true;};
-   double opacity=button.Opacity;button.Opacity=.55;button.GiveFeedback+=feedback;
-   try{DragDrop.DoDragDrop(button,data,DragDropEffects.Move);}finally{button.GiveFeedback-=feedback;System.Windows.Input.Mouse.SetCursor(null);button.Opacity=opacity;if(cursor!=null)cursor.Dispose();}
+   System.Windows.GiveFeedbackEventHandler feedback=(s,e)=>{if(cursor==null||e.Effects==DragDropEffects.None){e.UseDefaultCursors=true;return;}e.UseDefaultCursors=false;System.Windows.Input.Mouse.SetCursor(cursor);e.Handled=true;};
+   var content=button.Content as FrameworkElement;var original=content==null?null:content.RenderTransform;var origin=content==null?new Point():content.RenderTransformOrigin;
+   if(content!=null){var scale=new System.Windows.Media.ScaleTransform(.82,.82);content.RenderTransformOrigin=new Point(.5,.5);content.RenderTransform=scale;if(SystemParameters.ClientAreaAnimation){scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty,new System.Windows.Media.Animation.DoubleAnimation(1,.82,TimeSpan.FromMilliseconds(130)));scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty,new System.Windows.Media.Animation.DoubleAnimation(1,.82,TimeSpan.FromMilliseconds(130)));}}
+   double opacity=button.Opacity;button.Opacity=.65;button.GiveFeedback+=feedback;
+   try{DragDrop.DoDragDrop(button,data,DragDropEffects.Move);}finally{button.GiveFeedback-=feedback;System.Windows.Input.Mouse.SetCursor(null);button.Opacity=opacity;if(content!=null){content.RenderTransform=original;content.RenderTransformOrigin=origin;}if(cursor!=null)cursor.Dispose();}
   }
  }
  // An activation target only: the destination application handles the eventual drop.
@@ -47,6 +49,7 @@ namespace BifrostBar {
   }
   internal static void Check(string path){
    using(var cursor=DragIconFeedback.CursorFor(Branding.Image)){if(cursor==null)throw new InvalidOperationException("Imagem de arraste indisponível.");}
+   try{Dock.CheckDragVisual();}catch(Exception ex){File.WriteAllText(path,ex.ToString());Environment.ExitCode=1;return;}
    int fired=0;var hover=new DragHoverActivation(()=>fired++,50);
    hover.Over();Pump(20);if(fired!=0)throw new InvalidOperationException("Passagem rápida ativou a janela.");Pump(90);hover.Over();Pump(90);
    if(fired!=1)throw new InvalidOperationException("Ativação repetida durante o mesmo arraste.");
@@ -60,7 +63,7 @@ namespace BifrostBar {
    var files=new DataObject(DataFormats.FileDrop,new[]{Path.Combine(Path.GetTempPath(),"BifrostBar-drag-test.txt")});
    var pin=new DataObject();pin.SetData("BifrostBar.PinnedApplication",new Shortcut{Name="Teste"});
    if(!IsExternal(files)||!IsExternal(new DataObject(DataFormats.UnicodeText,"Teste"))||IsExternal(pin)||IsExternal(null))throw new InvalidOperationException("Arraste externo confundido com reorganização de ícones.");
-   File.WriteAllText(path,"Arraste: espera, ativação única, saída/cancelamento, reentrada, troca de destino e separação dos fixados verificados. Nenhum arquivo foi aberto ou movido.");
+   File.WriteAllText(path,"Arraste: cursor, bloqueio da ampliação, destino reduzido sem elevação, largura estável, espera, ativação única, saída/cancelamento, reentrada, troca de destino e separação dos fixados verificados. Nenhum arquivo foi aberto ou movido.");
   }
   static void Pump(int milliseconds){var frame=new DispatcherFrame();var end=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(milliseconds)};end.Tick+=(s,e)=>{end.Stop();frame.Continue=false;};end.Start();Dispatcher.PushFrame(frame);}
  }
@@ -85,7 +88,7 @@ namespace BifrostBar {
     if(valid.Count==1){CloseWindowPreviews();ShellBridge.Activate(valid[0]);}
     else if(valid.Count>1)ShowWindowPreviews(button,valid,true);
    },inside=>{
-    if(inside){if(dragAnchor!=button){foreach(var item in magnified)SetMagnification(item,item.Button==button&&prefs.AnimateIcons?1.15:1,false);}dragAnchor=button;if(previewDelay!=null)previewDelay.Stop();if(previewDismiss!=null)previewDismiss.Stop();}
+    if(inside){if(dragAnchor!=button)SetDragTarget(button);dragAnchor=button;if(previewDelay!=null)previewDelay.Stop();if(previewDismiss!=null)previewDismiss.Stop();}
     else if(dragAnchor==button){dragAnchor=null;ResetMagnification();if(dragPreviews)SchedulePreviewDismiss();}
    });
   }
