@@ -50,7 +50,7 @@ namespace BifrostBar {
   }
   void ToggleOptions(){
    CloseSystemPanel();if(dockMenu!=null)dockMenu.IsOpen=false;
-   if(options!=null&&options.IsVisible){options.Close();return;}
+   if(options!=null&&options.IsVisible&&options.WindowState!=WindowState.Minimized){options.Close();return;}
    ShowOptions();
   }
  }
