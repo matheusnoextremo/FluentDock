@@ -17,7 +17,7 @@ O projeto começou com a ideia de criar uma barra personalizável para usar em d
 - Consultar a rede e conectar a perfis Wi-Fi já salvos quando o serviço está disponível.
 - Abrir os aplicativos em segundo plano em uma grade de ícones, com nomes no hover e menus no botão direito. O painel fecha ao clicar fora.
 - Configurar avisos de Caps Lock, Num Lock e Scroll Lock.
-- Personalizar as configurações e a barra de título da janela ativa compatível, com botões vermelho, amarelo e azul.
+- Personalizar as configurações e a barra de título de janelas compatíveis visíveis, com botões vermelho, amarelo e azul.
 - Acessar relógio, data, lixeira e configurações.
 
 ![Controles das prévias](docs/images/window-previews.png)
@@ -52,11 +52,11 @@ Os botões de fechar pedem o encerramento normal da janela. O aplicativo pode mo
 
 ## Estilo de janelas — versão 0.2.0
 
-Em **Configurações → Janelas**, ative **Estilo de Mac**. Os botões ficam à esquerda: vermelho fecha normalmente, amarelo maximiza/restaura e azul minimiza. O título fica centralizado. Há acabamento claro para barras externas, exclusão por aplicativo e uma janela de teste para experimentar os controles.
+Em **Configurações → Janelas**, ative **Estilo de Mac**. Nas janelas próprias e tradicionais, os botões ficam à esquerda: vermelho fecha normalmente, amarelo maximiza/restaura e azul minimiza. O título fica centralizado. Há acabamento claro para barras externas, exclusão por aplicativo e uma janela de teste para experimentar os controles.
 
 ![Configurações do estilo de janelas](docs/images/window-style.png)
 
-Nesta primeira versão, a personalização externa acompanha somente a **janela ativa com barra de título padrão**. Janelas com cliente desenhado sobre a barra de título, diálogos, aplicativos elevados e jogos em tela cheia não são adaptados. Navegadores e Explorador moderno podem desenhar controles próprios e permanecer com o visual original. As configurações do BifrostBar usam WindowChrome para preservar arraste, redimensionamento e duplo clique.
+O frame das configurações do BifrostBar é substituído com WindowChrome, preservando redimensionamento, arraste e duplo clique. A personalização de outras janelas é **experimental e usa barras auxiliares**, não uma substituição interna dos controles de cada programa. Essas barras permanecem nas janelas compatíveis visíveis ao trocar o foco; eventos de localização e movimento sincronizam o posicionamento, com verificação física de DPI e limites. No Explorador, apenas a área de controles é usada, mantendo as abas livres. Navegadores foram excluídos após o ensaio visual mostrar interferência na interface. Diálogos, aplicativos elevados e jogos em tela cheia não são adaptados.
 
 A barra externa é uma janela auxiliar sem ativação, vinculada ao aplicativo compatível, sem aparecer na barra de tarefas ou no Alt+Tab. Não altera estilos, conteúdo ou arquivos das janelas de outros programas. Desativar o módulo, pausar ou sair remove a personalização. O Windows reaparece com os controles originais. O módulo começa desativado em configurações novas; `--mac-windows` o ativa explicitamente.
 
